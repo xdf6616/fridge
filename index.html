@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#eef3f8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="我的冰箱">
+<title>我的冰箱 · 美的 BCD-247WTPZM</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  :root{
+    --ink:#1b2733;
+    --muted:#6d7c8b;
+    --line:rgba(24,45,66,.10);
+    --good:#2fc45e;
+    --warn:#efa51b;
+    --bad:#ef4b3c;
+    --steel-a:#eef2f5;
+    --steel-b:#cfd7de;
+    --steel-c:#aeb8c2;
+    --card:#ffffff;
+    --shadow:0 18px 40px -18px rgba(22,42,62,.35);
+  }
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,"Segoe UI",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(900px 520px at 12% -8%, #ffffff 0%, rgba(255,255,255,0) 60%),
+      radial-gradient(760px 520px at 92% 6%, #e2f0ff 0%, rgba(226,240,255,0) 62%),
+      linear-gradient(180deg,#f5f8fb 0%,#e9eff5 55%,#e2e9f0 100%);
+    min-height:100vh;
+    padding-bottom:32px;
+  }
+
+  /* ---------- 顶部 ---------- */
+  .topbar{
+    max-width:1080px;margin:0 auto;padding:22px 20px 10px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:44px;height:44px;border-radius:14px;display:grid;place-items:center;
+    background:linear-gradient(150deg,#5b9dff,#2f6fe4);
+    box-shadow:0 10px 20px -8px rgba(47,111,228,.65);
+    color:#fff;font-size:21px;
+  }
+  .brand h1{margin:0;font-size:19px;letter-spacing:.5px}
+  .brand p{margin:2px 0 0;font-size:11.5px;color:var(--muted);letter-spacing:.3px}
+  .stats{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .stat{
+    display:flex;align-items:baseline;gap:5px;padding:8px 13px;border-radius:12px;
+    background:rgba(255,255,255,.78);border:1px solid var(--line);
+    box-shadow:0 6px 14px -12px rgba(20,40,60,.5);backdrop-filter:blur(6px);
+  }
+  .stat b{font-size:17px;font-variant-numeric:tabular-nums}
+  .stat span{font-size:11.5px;color:var(--muted)}
+  .stat.warn b{color:var(--bad)}
+  .stat.soon b{color:#e07c0d}
+  .stat-btn{
+    border:1px solid var(--line);cursor:pointer;font:inherit;text-align:left;
+    transition:background .18s, box-shadow .18s, border-color .18s, transform .15s;
+  }
+  .stat-btn:hover{box-shadow:0 8px 18px -14px rgba(20,40,60,.75)}
+  .stat-btn:active{transform:translateY(1px)}
+  .stat-btn .ico{font-size:11px}
+  .stat-btn.is-hot{background:#fff4e2;border-color:#ffd9a8}
+  .stat-btn.is-hot b{color:#e0550d}
+  .btn-add{
+    border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;color:#fff;
+    padding:11px 17px;border-radius:12px;
+    background:linear-gradient(150deg,#3c85ff,#2a63d8);
+    box-shadow:0 12px 22px -12px rgba(42,99,216,.9);
+    transition:transform .18s, box-shadow .18s;
+  }
+  .btn-add:active{transform:translateY(1px) scale(.99)}
+
+  /* ---------- 舞台 ---------- */
+  .stage{display:flex;flex-direction:column;align-items:center;padding:6px 16px 0}
+  .hint{font-size:12px;color:var(--muted);margin:2px 0 16px;text-align:center;line-height:1.7}
+
+  .fridge{
+    width:min(382px,92vw);
+    perspective:1500px;
+    perspective-origin:52% 42%;
+    animation:rise .7s cubic-bezier(.2,.9,.25,1) both;
+  }
+  @keyframes rise{from{transform:translateY(16px) scale(.985)}to{transform:none}}
+
+  .fridge-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 8px 9px;font-size:12px;letter-spacing:1px;color:#7b8a99;
+  }
+  .brand-mark{display:flex;align-items:center;gap:7px;font-weight:700;font-size:13px;color:#5d6d7c;letter-spacing:1.6px}
+  .brand-mark em{font-style:normal;font-weight:400;font-size:10.5px;letter-spacing:.6px;color:#94a2b0}
+  .cap-pill{
+    font-size:10.5px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.8);
+    border:1px solid var(--line);color:#6d7c8b;font-variant-numeric:tabular-nums;
+  }
+
+  .carcass{
+    position:relative;
+    aspect-ratio:342/618;
+    border-radius:26px;
+    padding:11px;
+    background:
+      linear-gradient(118deg,rgba(255,255,255,.85) 0%,rgba(255,255,255,0) 26%),
+      linear-gradient(160deg,#e9eef2 0%,#cdd6de 40%,#b9c3cc 62%,#dde4ea 100%);
+    box-shadow:
+      0 34px 60px -30px rgba(18,38,58,.55),
+      0 8px 18px -10px rgba(18,38,58,.28),
+      inset 0 1px 0 rgba(255,255,255,.9),
+      inset 0 -3px 8px rgba(60,80,100,.18);
+  }
+  /* 金属拉丝 */
+  .carcass::before{
+    content:"";position:absolute;inset:0;border-radius:26px;pointer-events:none;
+    background:repeating-linear-gradient(96deg,rgba(255,255,255,.5) 0 1px,rgba(255,255,255,0) 1px 4px);
+    opacity:.5;mix-blend-mode:overlay;
+  }
+  .carcass::after{
+    content:"";position:absolute;left:6%;right:6%;bottom:-9px;height:16px;border-radius:50%;
+    background:radial-gradient(50% 50% at 50% 50%,rgba(18,38,58,.30),rgba(18,38,58,0) 72%);
+    filter:blur(3px);z-index:-1;
+  }
+
+  .bays{position:relative;height:100%;display:flex;flex-direction:column;gap:7px;z-index:1}
+  .bay{position:relative;border-radius:15px;transform-style:preserve-3d}
+  .bay--top{flex:49}
+  .bay--mid{flex:18}
+  .bay--freezer{flex:33}
+
+  /* ---------- 内胆 ---------- */
+  .cavity{
+    position:absolute;inset:0;border-radius:13px;overflow:hidden;
+    background:
+      radial-gradient(120% 90% at 50% -10%,#ffffff 0%,#eaf3fb 45%,#d3e2ef 78%,#c2d3e2 100%);
+    box-shadow:
+      inset 0 8px 18px -6px rgba(15,35,55,.35),
+      inset 0 -6px 12px -8px rgba(15,35,55,.25);
+  }
+  .cavity::before{
+    content:"";position:absolute;left:12%;right:12%;top:0;height:2px;border-radius:2px;
+    background:linear-gradient(90deg,transparent,#ffffff,transparent);
+    opacity:.9;box-shadow:0 0 14px 4px rgba(255,255,255,.75);
+  }
+  .cavity::after{
+    content:"";position:absolute;inset:0;border-radius:13px;pointer-events:none;
+    background:linear-gradient(90deg,rgba(20,45,70,.16),rgba(20,45,70,0) 18%,rgba(20,45,70,0) 82%,rgba(20,45,70,.16));
+  }
+  .cavity-inner{position:absolute;inset:0;padding:6px;transition:transform .6s ease}
+
+  /* 上层：主搁架 + 右侧门架 */
+  .top-layout{height:100%;display:flex;gap:6px}
+  .top-layout .shelves{flex:1;min-width:0}
+  .door-col{
+    flex:0 0 88px;width:88px;display:flex;flex-direction:column;border-radius:8px;
+    padding:3px 3px 2px;
+    background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(203,220,235,.5));
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.8),0 1px 3px -1px rgba(20,50,80,.3);
+  }
+  .door-col-label{
+    flex:0 0 auto;text-align:center;font-size:8.5px;letter-spacing:1.6px;
+    color:#7c92a6;line-height:14px;font-weight:600;
+  }
+  .door-bins{flex:1;display:flex;flex-direction:column;gap:3px;min-height:0}
+  .door-bin{
+    flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-end;
+    gap:3px;padding:3px 3px 8px;min-height:0;overflow:hidden;
+  }
+  .door-bin::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:6px;border-radius:2px 2px 4px 4px;
+    background:linear-gradient(180deg,#ffffff,#c3d5e6);
+    box-shadow:0 2px 3px -1px rgba(20,50,80,.28),inset 0 1px 0 #fff;
+  }
+
+  /* 货架 */
+  .shelves{height:100%;display:flex;flex-direction:column;gap:2px}
+  .shelf{
+    flex:1;position:relative;display:flex;align-items:flex-end;justify-content:center;
+    gap:5px;padding:0 2px 7px;min-height:0;
+  }
+  .shelf-glass{
+    position:absolute;left:0;right:0;bottom:0;height:7px;border-radius:0 0 4px 4px;
+    background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(186,210,228,.95));
+    box-shadow:0 3px 7px -2px rgba(20,50,80,.35),inset 0 1px 0 #fff;
+  }
+  .shelf-items{display:flex;align-items:flex-end;justify-content:center;gap:5px;width:100%;flex-wrap:nowrap;overflow:hidden}
+
+  /* 抽屉内胆（变温室：一个大抽屉） */
+  .bin-inner{
+    display:flex;flex-wrap:wrap;align-content:center;justify-content:center;
+    gap:4px;padding:10px 8px 8px;
+  }
+
+  /* ---------- 门 / 抽屉面板 ---------- */
+  .door{
+    position:absolute;inset:0;border:0;padding:0;cursor:pointer;font:inherit;
+    border-radius:13px;transform-origin:left center;transform-style:preserve-3d;
+    transition:transform .95s cubic-bezier(.22,.9,.24,1), box-shadow .5s, filter .5s;
+    background:
+      linear-gradient(122deg,rgba(255,255,255,.92) 0%,rgba(255,255,255,.15) 22%,rgba(255,255,255,0) 55%),
+      linear-gradient(165deg,#e9eef3 0%,#ccd5dd 45%,#b4bec8 74%,#d4dbe2 100%);
+    box-shadow:
+      0 2px 0 rgba(255,255,255,.8) inset,
+      0 -2px 4px rgba(60,80,100,.12) inset,
+      0 10px 20px -14px rgba(18,38,58,.7);
+    will-change:transform;
+  }
+  .door::after{ /* 边缝 */
+    content:"";position:absolute;inset:0;border-radius:13px;
+    border:1px solid rgba(255,255,255,.55);
+    box-shadow:inset 0 0 0 1px rgba(120,140,160,.16);
+    pointer-events:none;
+  }
+  .bay.is-open .door--top{
+    transform:rotateY(-82deg);
+    box-shadow:26px 12px 34px -18px rgba(18,38,58,.55);
+    filter:brightness(1.03);
+  }
+  .door-label,.door-temp{transition:opacity .3s}
+  .bay.is-open .door-label,.bay.is-open .door-temp{opacity:0}
+  .bay.is-open .door{pointer-events:none}
+
+  .door-face{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:13px 15px}
+  .door-temp{
+    align-self:flex-start;font-size:10px;letter-spacing:.6px;color:#75879a;
+    background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.9);
+    padding:3px 8px;border-radius:999px;box-shadow:0 2px 6px -4px rgba(20,40,60,.6);
+  }
+  .door-temp b{color:#3f5062;font-size:11px}
+  .door-label{
+    font-size:11px;letter-spacing:2.4px;color:#8496a8;align-self:flex-start;
+    writing-mode:vertical-rl;text-orientation:mixed;margin-bottom:auto;margin-top:14px;
+  }
+  .door-model{
+    font-size:9px;letter-spacing:1.2px;color:#9dadbc;align-self:flex-start;
+    text-transform:uppercase;transition:opacity .3s;
+  }
+  .bay.is-open .door-model{opacity:0}
+  .handle{
+    position:absolute;right:13px;top:50%;transform:translateY(-50%);
+    width:9px;height:34%;min-height:56px;border-radius:6px;
+    background:linear-gradient(90deg,#5a6a78,#8d9daa 42%,#4b5a67);
+    box-shadow:0 1px 2px rgba(255,255,255,.6),0 6px 10px -6px rgba(18,38,58,.8);
+  }
+  .handle::after{
+    content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:3px;height:calc(100% - 14px);border-radius:3px;background:rgba(255,255,255,.22);
+  }
+
+  /* 抽屉面板 */
+  .bin-front{
+    position:absolute;inset:0;border:0;padding:0;cursor:pointer;font:inherit;
+    border-radius:13px;transform-origin:center bottom;
+    display:flex;align-items:center;justify-content:space-between;padding:0 16px;
+    background:
+      linear-gradient(118deg,rgba(255,255,255,.9) 0%,rgba(255,255,255,.1) 26%,rgba(255,255,255,0) 58%),
+      linear-gradient(168deg,#e9eef3 0%,#ccd5dd 48%,#b2bcc6 76%,#d3dae1 100%);
+    box-shadow:
+      0 2px 0 rgba(255,255,255,.8) inset,
+      0 -2px 4px rgba(60,80,100,.12) inset,
+      0 10px 18px -14px rgba(18,38,58,.7);
+    transition:transform .8s cubic-bezier(.22,.9,.24,1), box-shadow .6s;
+    will-change:transform;
+  }
+  .bin-front::after{
+    content:"";position:absolute;inset:0;border-radius:13px;border:1px solid rgba(255,255,255,.55);
+    box-shadow:inset 0 0 0 1px rgba(120,140,160,.16);pointer-events:none;
+  }
+  .bay.is-open .bin-front{
+    transform:rotateX(-80deg) translateY(6%);
+    box-shadow:0 26px 30px -22px rgba(18,38,58,.7);
+  }
+  .bay.is-open .bin-front{pointer-events:none}
+  .bay.is-open .bin-name,.bay.is-open .bin-temp{opacity:0}
+  .bay.is-open .cavity-inner{transition:transform .6s ease,bottom .6s ease}
+  .bay--mid.is-open .cavity-inner{bottom:22px}
+  .bay--freezer.is-open .cavity-inner{bottom:38px}
+  .bin-name{font-size:11px;letter-spacing:2px;color:#5d7083;font-weight:700;transition:opacity .3s}
+  .bin-temp{font-size:10px;color:#7a8da0;letter-spacing:.4px;transition:opacity .3s}
+  .bin-grip{
+    position:absolute;left:50%;top:9px;transform:translateX(-50%);
+    width:34%;height:5px;border-radius:4px;
+    background:linear-gradient(180deg,#93a3b1,#63727f);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 4px -2px rgba(18,38,58,.7);
+  }
+  .bay--freezer .bin-front .bin-grip{top:auto;bottom:9px}
+
+  /* 关门小按钮 */
+  .bay-close{
+    position:absolute;top:7px;right:7px;z-index:9;
+    width:24px;height:24px;border:0;border-radius:50%;cursor:pointer;
+    display:none;place-items:center;font:inherit;font-size:12px;color:#41525f;
+    background:rgba(255,255,255,.92);
+    box-shadow:0 4px 10px -5px rgba(18,38,58,.8);
+  }
+  .bay.is-open .bay-close{display:grid}
+  .bay--top .bay-close{right:96px}
+
+  .bay-glow{
+    position:absolute;inset:0;border-radius:13px;pointer-events:none;opacity:0;
+    transition:opacity .7s;box-shadow:inset 0 0 26px 6px rgba(120,190,255,.35);
+  }
+  .bay.is-open .bay-glow{opacity:1}
+
+  /* ---------- 食材卡 ---------- */
+  .item{
+    position:relative;width:76px;flex:0 0 auto;
+    border:1px solid rgba(255,255,255,.9);border-radius:11px;
+    background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(240,247,253,.88));
+    box-shadow:0 5px 10px -6px rgba(20,50,80,.55),inset 0 1px 0 #fff;
+    padding:4px 4px 5px;cursor:pointer;font:inherit;color:inherit;
+    display:flex;flex-direction:column;align-items:center;gap:1px;
+    transition:transform .16s ease, box-shadow .16s ease;
+    animation:pop .32s cubic-bezier(.2,1.3,.4,1) both;
+  }
+  @keyframes pop{from{transform:scale(.88) translateY(4px)}to{transform:none}}
+  .item:hover{transform:translateY(-2px);box-shadow:0 9px 16px -8px rgba(20,50,80,.6),inset 0 1px 0 #fff}
+  .item:active{transform:scale(.97)}
+
+  /* 血条 */
+  .item-bar{
+    position:relative;width:100%;height:15px;border-radius:5px;overflow:hidden;
+    background:linear-gradient(180deg,#1a2630,#2b3a47);
+    box-shadow:inset 0 1px 2px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.7);
+    display:block;
+  }
+  .item-bar-fill{
+    position:absolute;left:0;top:0;bottom:0;border-radius:5px 3px 3px 5px;
+    background:linear-gradient(180deg,#5ce88a,#22b854 55%,#1a9a45);
+    box-shadow:0 0 6px rgba(46,220,120,.55),inset 0 1px 0 rgba(255,255,255,.5);
+    transition:width .55s cubic-bezier(.3,1,.4,1), background .4s;
+  }
+  .item-bar::after{ /* 游戏刻度 */
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 1px,transparent 1px 25%);
+    opacity:.55;
+  }
+  .item-bar-txt{
+    position:absolute;inset:0;display:grid;place-items:center;
+    font-size:9.5px;font-weight:800;color:#fff;letter-spacing:.1px;
+    text-shadow:0 1px 2px rgba(0,0,0,.7);font-variant-numeric:tabular-nums;
+  }
+  .lvl-mid .item-bar-fill{background:linear-gradient(180deg,#ffd166,#efa51b 55%,#d18708);box-shadow:0 0 6px rgba(239,165,27,.55),inset 0 1px 0 rgba(255,255,255,.5)}
+  .lvl-low .item-bar-fill{background:linear-gradient(180deg,#ff8a72,#ef4b3c 55%,#c82f22);box-shadow:0 0 7px rgba(239,75,60,.6),inset 0 1px 0 rgba(255,255,255,.45)}
+  .lvl-low .item-bar-fill{animation:pulseBar 1.4s ease-in-out infinite}
+  @keyframes pulseBar{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
+
+  .item-emoji{font-size:23px;line-height:1.15;margin-top:2px;filter:drop-shadow(0 1px 1px rgba(20,40,60,.25))}
+  .item-name{
+    font-size:10.5px;font-weight:600;color:#25384a;max-width:100%;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2;
+  }
+
+  /* ---------- 临期徽章 ---------- */
+  .exp-badge{
+    position:absolute;top:1px;right:1px;z-index:3;pointer-events:none;
+    font-size:8px;line-height:1;font-weight:800;letter-spacing:.2px;
+    padding:2px 3px;border-radius:5px;color:#fff;
+    box-shadow:0 1px 3px -1px rgba(0,0,0,.55);
+    font-variant-numeric:tabular-nums;
+  }
+  .exp-badge.exp-warn{background:linear-gradient(180deg,#ffbe4d,#e08a0b)}
+  .exp-badge.exp-soon{background:linear-gradient(180deg,#ff7a5a,#e93f28)}
+  .exp-badge.exp-over{background:linear-gradient(180deg,#8f2f2f,#5e1c1c)}
+  .item.exp-warn{box-shadow:0 5px 10px -6px rgba(20,50,80,.55),inset 0 0 0 1px rgba(224,138,11,.35)}
+  .item.exp-soon{box-shadow:0 5px 10px -6px rgba(20,50,80,.55),inset 0 0 0 1.5px rgba(233,63,40,.5)}
+  .item.exp-over{box-shadow:0 5px 10px -6px rgba(20,50,80,.55),inset 0 0 0 1.5px rgba(94,28,28,.4)}
+  .item.exp-over .item-emoji{filter:grayscale(.4) drop-shadow(0 1px 1px rgba(20,40,60,.25))}
+
+  /* 小号卡：冷冻室三层 / 变温抽屉 */
+  .item--sm{width:72px;padding:2px 3px 3px;gap:0;border-radius:9px}
+  .item--sm .item-bar{height:11px;border-radius:4px}
+  .item--sm .item-bar-txt{font-size:8px}
+  .item--sm .item-emoji{font-size:15px;line-height:1.1;margin-top:1px}
+  .item--sm .item-name{font-size:9px;line-height:1.1}
+  .item--sm .exp-badge{font-size:7px;padding:1.5px 2.5px;border-radius:4px}
+
+  /* 门架卡：横向紧凑 */
+  .item--door{
+    width:100%;height:38px;flex:0 0 auto;flex-direction:row;align-items:center;
+    gap:4px;padding:3px 4px;border-radius:8px;
+  }
+  .item--door .d-emoji{font-size:16px;line-height:1;flex:0 0 auto}
+  .item--door .d-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .item--door .d-name{
+    font-size:8.5px;font-weight:700;color:#25384a;line-height:1;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .item--door .item-bar{height:11px;border-radius:3px}
+  .item--door .item-bar-txt{font-size:7.5px}
+  .item--door .exp-dot{
+    position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;z-index:3;
+    box-shadow:0 0 0 1.5px rgba(255,255,255,.95);
+  }
+  .exp-dot.exp-warn{background:#e08a0b}
+  .exp-dot.exp-soon{background:#e93f28}
+  .exp-dot.exp-over{background:#5e1c1c}
+  .item--door.exp-soon{box-shadow:0 0 0 1.5px rgba(233,63,40,.45),0 5px 10px -6px rgba(20,50,80,.5)}
+  .item--door.exp-over{opacity:.92}
+  .empty-tip{
+    font-size:11px;color:#8fa3b4;text-align:center;width:100%;line-height:1.7;
+    padding:6px 8px;border-radius:9px;border:1px dashed rgba(120,150,175,.45);
+  }
+
+  /* 图例 */
+  .legend{
+    display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap;
+    margin-top:20px;font-size:11px;color:var(--muted);
+  }
+  .legend i{display:inline-block;width:22px;height:8px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .legend .g{background:linear-gradient(90deg,#5ce88a,#22b854)}
+  .legend .y{background:linear-gradient(90deg,#ffd166,#efa51b)}
+  .legend .r{background:linear-gradient(90deg,#ff8a72,#ef4b3c)}
+
+  /* ---------- 临期横幅 ---------- */
+  .exp-banner{
+    width:min(420px,94vw);margin:0 0 16px;padding:10px 11px 10px 13px;border-radius:14px;
+    display:none;align-items:center;gap:10px;
+    background:linear-gradient(150deg,#fff4e2,#ffe9cc);border:1px solid #ffd39a;
+    box-shadow:0 14px 26px -20px rgba(170,110,20,.95);
+  }
+  .exp-banner.show{display:flex}
+  .exp-banner .eb-ico{font-size:17px;line-height:1;flex:0 0 auto}
+  .exp-banner .eb-txt{flex:1;min-width:0;font-size:11.5px;color:#8a5a10;line-height:1.55}
+  .exp-banner .eb-txt b{color:#c2410c}
+  .exp-banner .eb-btn{
+    flex:0 0 auto;border:0;border-radius:9px;padding:7px 11px;cursor:pointer;font:inherit;
+    font-size:11.5px;font-weight:700;color:#fff;background:linear-gradient(150deg,#f59e0b,#e07a0b);
+    box-shadow:0 8px 16px -10px rgba(200,110,10,.9);white-space:nowrap;
+  }
+  .exp-banner.is-over{background:linear-gradient(150deg,#fff0ee,#ffe2dd);border-color:#ffbdb2}
+  .exp-banner.is-over .eb-txt{color:#9a3223}
+  .exp-banner.is-over .eb-txt b{color:#b3261e}
+  .exp-banner.is-over .eb-btn{background:linear-gradient(150deg,#f0644a,#d1371f)}
+
+  /* ---------- 弹窗 ---------- */
+  .mask{
+    position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;
+    background:rgba(16,30,45,.42);backdrop-filter:blur(3px);
+    padding:0;
+  }
+  .mask.show{display:flex}
+  .sheet{
+    width:100%;max-width:430px;background:#fff;border-radius:22px 22px 0 0;
+    padding:18px 20px calc(20px + env(safe-area-inset-bottom));
+    box-shadow:0 -20px 50px -20px rgba(12,30,50,.55);
+    animation:slideUp .32s cubic-bezier(.2,.9,.25,1) both;
+    max-height:92vh;overflow:auto;
+  }
+  @media (min-width:640px){
+    .mask{align-items:center}
+    .sheet{border-radius:22px;max-width:420px;animation:popIn .3s cubic-bezier(.2,1.1,.4,1) both}
+    @keyframes popIn{from{transform:translateY(10px) scale(.97)}to{transform:none}}
+  }
+  @keyframes slideUp{from{transform:translateY(26px)}to{transform:none}}
+
+  .sheet-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .sheet-emoji{
+    width:50px;height:50px;border-radius:15px;display:grid;place-items:center;font-size:27px;
+    background:linear-gradient(160deg,#f2f8ff,#e2eefb);border:1px solid var(--line);
+  }
+  .sheet-head h2{margin:0;font-size:17px;letter-spacing:.3px}
+  .sheet-sub{margin:3px 0 0;font-size:11.5px;color:var(--muted)}
+  .x-btn{
+    margin-left:auto;width:30px;height:30px;border:0;border-radius:50%;cursor:pointer;
+    background:#f1f5f9;color:#65788a;font-size:14px;font:inherit;font-size:13px;
+  }
+
+  .big-bar{
+    position:relative;height:26px;border-radius:8px;overflow:hidden;margin:16px 0 6px;
+    background:linear-gradient(180deg,#1a2630,#2b3a47);
+    box-shadow:inset 0 2px 4px rgba(0,0,0,.55);
+  }
+  .big-bar-fill{
+    position:absolute;inset:0 auto 0 0;border-radius:8px 4px 4px 8px;
+    background:linear-gradient(180deg,#5ce88a,#22b854 55%,#1a9a45);
+    box-shadow:0 0 10px rgba(46,220,120,.5),inset 0 1px 0 rgba(255,255,255,.45);
+    transition:width .45s ease, background .3s;
+  }
+  .big-bar span{
+    position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:12px;
+    font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.65);font-variant-numeric:tabular-nums;
+  }
+  .big-bar::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(90deg,rgba(0,0,0,.3) 0 1px,transparent 1px 20%);
+    opacity:.5;
+  }
+  .big-bar.lvl-mid .big-bar-fill{background:linear-gradient(180deg,#ffd166,#efa51b 55%,#d18708)}
+  .big-bar.lvl-low .big-bar-fill{background:linear-gradient(180deg,#ff8a72,#ef4b3c 55%,#c82f22)}
+
+  .meta-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+  .tag{
+    font-size:11px;padding:4px 9px;border-radius:999px;background:#f3f7fb;
+    border:1px solid var(--line);color:#61748a;
+  }
+  .tag.old{color:#b4690e;background:#fff7e8;border-color:#ffe2ae}
+  .tag.soon{color:#b3261e;background:#fff2ef;border-color:#ffc9be}
+  .tag.over{color:#fff;background:#c0392b;border-color:#a5271b}
+  .tag.cool{color:#1f56c4;background:#eef5ff;border-color:#cfe0ff}
+
+  /* ---------- 临期清单 ---------- */
+  .exp-list{display:flex;flex-direction:column;gap:8px;margin:14px 0 2px;max-height:46vh;overflow:auto}
+  .exp-row{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;font:inherit;
+    border:1px solid var(--line);border-radius:13px;padding:9px 11px;background:#fbfdff;
+    transition:background .15s, border-color .15s, transform .15s;
+  }
+  .exp-row:hover{background:#f4f9ff;border-color:#cfe2fb}
+  .exp-row:active{transform:scale(.995)}
+  .exp-row .er-emoji{font-size:20px;line-height:1;flex:0 0 auto}
+  .exp-row .er-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .exp-row .er-name{
+    font-size:12.5px;font-weight:700;color:#25384a;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .exp-row .er-sub{
+    font-size:10.5px;color:var(--muted);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .exp-row .er-left{
+    flex:0 0 auto;font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:999px;
+    white-space:nowrap;border:1px solid transparent;
+  }
+  .exp-row .er-left.exp-fine{color:#3f6284;background:#eef4fb;border-color:#d7e6f7}
+  .exp-row .er-left.exp-warn{color:#8a5a10;background:#fff3df;border-color:#ffd9a8}
+  .exp-row .er-left.exp-soon{color:#b3261e;background:#fff0ee;border-color:#ffc4b8}
+  .exp-row .er-left.exp-over{color:#fff;background:#c0392b;border-color:#a5271b}
+
+  .field-label{font-size:12px;font-weight:600;color:#3d5062;margin:18px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+  .field-label em{font-style:normal;font-size:11px;font-weight:400;color:var(--muted)}
+
+  .stepper{
+    display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;
+    padding:6px;background:#f8fbfe;
+  }
+  .stepper button{
+    width:42px;height:42px;border:0;border-radius:10px;cursor:pointer;font:inherit;font-size:19px;
+    background:#fff;color:#33506b;box-shadow:0 2px 6px -3px rgba(20,50,80,.5);
+  }
+  .stepper input{
+    flex:1;min-width:0;border:0;background:transparent;text-align:center;font:inherit;
+    font-size:19px;font-weight:700;color:#1e3550;outline:none;font-variant-numeric:tabular-nums;
+  }
+  .stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+  .quick{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .quick button{
+    border:1px solid var(--line);background:#fff;color:#47607a;border-radius:999px;
+    padding:7px 13px;font:inherit;font-size:12px;cursor:pointer;transition:.15s;
+  }
+  .quick button:hover{border-color:#9fc4f5;color:#2a63d8;background:#f4f9ff}
+  .quick button.danger{color:#c0392b;border-color:#f6cfc9}
+  .quick button.danger:hover{background:#fff4f2}
+
+  .sheet-actions{display:flex;gap:10px;margin-top:20px}
+  .btn{
+    flex:1;border:0;border-radius:14px;padding:14px;font:inherit;font-size:14px;font-weight:700;
+    cursor:pointer;transition:transform .15s;
+  }
+  .btn:active{transform:scale(.99)}
+  .btn-primary{background:linear-gradient(150deg,#3c85ff,#2a63d8);color:#fff;box-shadow:0 14px 24px -14px rgba(42,99,216,.95)}
+  .btn-ghost{background:#f2f6fa;color:#5b6f83}
+
+  /* 添加表单 */
+  .zone-chips{display:flex;gap:6px}
+  .zone-chips button{
+    flex:1;border:1px solid var(--line);border-radius:12px;padding:9px 2px;cursor:pointer;
+    background:#fff;font:inherit;font-size:11.5px;color:#5b6f83;transition:.15s;
+  }
+  .zone-chips button.on{border-color:#2a63d8;background:#eef5ff;color:#1f56c4;font-weight:700;box-shadow:0 0 0 3px rgba(42,99,216,.1)}
+  .input{
+    width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 13px;font:inherit;
+    font-size:14px;background:#f8fbfe;color:var(--ink);outline:none;transition:.15s;
+  }
+  .input:focus{border-color:#8fbcf7;background:#fff;box-shadow:0 0 0 3px rgba(58,133,255,.12)}
+  .row2{display:flex;gap:10px}
+  .row2>*{flex:1;min-width:0}
+  .input[type=date]{padding:11px 12px;font-size:13px}
+  .exp-hint{
+    margin-top:9px;font-size:11.5px;color:#6b7f93;padding:9px 12px;border-radius:11px;
+    background:#f5f9fd;border:1px dashed rgba(120,150,175,.4);
+    display:flex;align-items:center;gap:8px;justify-content:space-between;
+  }
+  .exp-hint b{color:#22384d;font-variant-numeric:tabular-nums}
+  .exp-hint.soon{background:#fff5ec;border-color:#ffd2a8;color:#9a5d10}
+  .exp-hint.soon b{color:#c2410c}
+  .exp-hint.over{background:#fff0ee;border-color:#ffc4b8;color:#9a3223}
+  .exp-hint.over b{color:#b3261e}
+  .emoji-grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;
+    max-height:132px;overflow:auto;padding:4px 2px;
+  }
+  .emoji-grid button{
+    border:1px solid transparent;background:#f6f9fc;border-radius:10px;height:44px;cursor:pointer;
+    font-size:20px;line-height:1;transition:.15s;
+  }
+  .emoji-grid button:hover{background:#eef5ff;border-color:#cfe2fb}
+  .emoji-grid button.on{border-color:#2a63d8;background:#eaf3ff;box-shadow:0 0 0 2px rgba(42,99,216,.15)}
+
+  /* Toast */
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:90;
+    background:rgba(24,39,54,.94);color:#fff;border-radius:14px;padding:12px 14px 12px 18px;
+    font-size:13px;display:flex;align-items:center;gap:14px;opacity:0;pointer-events:none;
+    transition:opacity .25s,transform .25s;box-shadow:0 20px 36px -18px rgba(0,0,0,.7);max-width:88vw;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  .toast button{
+    border:0;background:rgba(255,255,255,.16);color:#9fd0ff;border-radius:9px;
+    padding:6px 11px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;
+  }
+  .toast button:hover{background:rgba(255,255,255,.26)}
+
+  @media (max-width:520px){
+    .topbar{padding:16px 14px 4px}
+    .brand h1{font-size:17px}
+    .brand p{font-size:10.5px}
+    .logo{width:40px;height:40px;border-radius:12px;font-size:19px}
+    .stats{gap:7px;width:100%}
+    .stat{padding:6px 9px}
+    .stat b{font-size:15px}
+    .stat span{font-size:10.5px}
+    .stat-btn{gap:4px}
+    .exp-banner{width:100%;margin-bottom:12px}
+    .exp-banner .eb-txt{font-size:11px}
+    .btn-add{margin-left:auto;padding:10px 14px;font-size:12.5px}
+    .hint{font-size:11.5px;margin-bottom:14px}
+    .item{width:70px}
+    .item--sm{width:68px}
+    .door-col{flex:0 0 76px;width:76px}
+    .bay--top .bay-close{right:84px}
+    .door-col-label{font-size:8px}
+    .item--door .d-name{font-size:8px}
+    .item-emoji{font-size:21px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">❄</div>
+    <div>
+      <h1>我的冰箱</h1>
+      <p>Midea 美的 · BCD-247WTPZM · 247L · 泰坦银</p>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="statItems">0</b><span>件存货</span></div>
+    <div class="stat warn"><b id="statLow">0</b><span>快用完</span></div>
+    <button class="stat stat-btn soon" id="statExpBtn" title="查看临期清单">
+      <b id="statExp">0</b><span>临期</span>
+    </button>
+    <button class="btn-add" id="btnAdd">＋ 放入食材</button>
+  </div>
+</header>
+
+<main class="stage">
+  <p class="hint">点一下门 / 抽屉打开冰箱 · 点食材可以取用记录</p>
+
+  <div class="exp-banner" id="expBanner"></div>
+
+  <div class="fridge" id="fridge">
+    <div class="fridge-head">
+      <div class="brand-mark">Midea <em>美的</em></div>
+      <div class="cap-pill">总容积 247L</div>
+    </div>
+
+    <div class="carcass">
+      <div class="bays">
+        <!-- 上层冷藏 -->
+        <section class="bay bay--top" data-bay="fridge">
+          <div class="cavity">
+            <div class="cavity-inner">
+              <div class="top-layout">
+                <div class="shelves" id="shelvesFridge"></div>
+                <div class="door-col">
+                  <span class="door-col-label">门架</span>
+                  <div class="door-bins" id="doorBins"></div>
+                </div>
+              </div>
+            </div>
+            <div class="bay-glow"></div>
+          </div>
+          <button class="door door--top" data-toggle="fridge" aria-label="打开冷藏室门">
+            <span class="door-face">
+              <span class="door-temp">冷藏室 <b>4°C</b></span>
+              <span class="door-label">FRESH</span>
+              <span class="door-model">BCD-247WTPZM</span>
+              <span class="handle"></span>
+            </span>
+          </button>
+          <button class="bay-close" data-toggle="fridge" aria-label="关闭">✕</button>
+        </section>
+
+        <!-- 中层变温 -->
+        <section class="bay bay--mid" data-bay="mid">
+          <div class="cavity">
+            <div class="cavity-inner bin-inner" id="binMid"></div>
+            <div class="bay-glow"></div>
+          </div>
+          <button class="bin-front" data-toggle="mid" aria-label="打开变温室">
+            <span class="bin-grip"></span>
+            <span class="bin-name">变温室</span>
+            <span class="bin-temp">-4°C</span>
+          </button>
+          <button class="bay-close" data-toggle="mid" aria-label="关闭">✕</button>
+        </section>
+
+        <!-- 下层冷冻 -->
+        <section class="bay bay--freezer" data-bay="freezer">
+          <div class="cavity">
+            <div class="cavity-inner">
+              <div class="shelves" id="shelvesFreezer"></div>
+            </div>
+            <div class="bay-glow"></div>
+          </div>
+          <button class="bin-front" data-toggle="freezer" aria-label="打开冷冻室">
+            <span class="bin-grip"></span>
+            <span class="bin-name">冷冻室</span>
+            <span class="bin-temp">-18°C</span>
+          </button>
+          <button class="bay-close" data-toggle="freezer" aria-label="关闭">✕</button>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><i class="g"></i>充足</span>
+    <span><i class="y"></i>过半</span>
+    <span><i class="r"></i>快用完</span>
+  </div>
+</main>
+
+<!-- 取用弹窗 -->
+<div class="mask" id="maskUse">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-emoji" id="useEmoji">🥬</div>
+      <div>
+        <h2 id="useName">大白菜</h2>
+        <p class="sheet-sub" id="useSub">冷藏室 · 剩余 2 颗 / 共 3 颗</p>
+      </div>
+      <button class="x-btn" data-close="use">✕</button>
+    </div>
+
+    <div class="big-bar" id="useBar">
+      <div class="big-bar-fill" id="useBarFill"></div>
+      <span id="useBarTxt">2 / 3 颗</span>
+    </div>
+    <div class="meta-row" id="useMeta"></div>
+
+    <div class="field-label">取用多少 <em id="useUnitHint">单位：颗</em></div>
+    <div class="stepper">
+      <button id="useMinus">−</button>
+      <input id="useInput" type="number" inputmode="decimal" value="1" min="0">
+      <button id="usePlus">＋</button>
+    </div>
+    <div class="quick" id="quickRow"></div>
+
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" data-close="use">取消</button>
+      <button class="btn btn-primary" id="useConfirm">确认取用</button>
+    </div>
+  </div>
+</div>
+
+<!-- 添加弹窗 -->
+<div class="mask" id="maskAdd">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-emoji">🧺</div>
+      <div>
+        <h2>放入食材</h2>
+        <p class="sheet-sub">选个位置，记一下数量</p>
+      </div>
+      <button class="x-btn" data-close="add">✕</button>
+    </div>
+
+    <div class="field-label">放在哪一层 <em>冷藏 4 层 / 门架 3 层 / 冷冻 3 层</em></div>
+    <div class="zone-chips" id="zoneChips">
+      <button data-zone="fridge" class="on">冷藏室</button>
+      <button data-zone="door">门架</button>
+      <button data-zone="mid">变温室</button>
+      <button data-zone="freezer">冷冻室</button>
+    </div>
+
+    <div class="field-label">常用食材 <em>点一下自动填好</em></div>
+    <div class="emoji-grid" id="presetGrid"></div>
+
+    <div class="field-label">名称</div>
+    <input class="input" id="addName" placeholder="例如：大白菜" maxlength="12">
+
+    <div class="field-label">数量与单位</div>
+    <div class="row2">
+      <input class="input" id="addQty" type="number" inputmode="decimal" value="1" min="0" step="any">
+      <select class="input" id="addUnit"></select>
+    </div>
+
+    <div class="field-label">存入日期与保质期 <em>到期日自动算</em></div>
+    <div class="row2">
+      <input class="input" id="addDate" type="date">
+      <select class="input" id="addShelf"></select>
+    </div>
+    <div class="exp-hint" id="addExpHint"><span>到期日 —</span></div>
+
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" data-close="add">取消</button>
+      <button class="btn btn-primary" id="addConfirm">放进冰箱</button>
+    </div>
+  </div>
+</div>
+
+<!-- 临期清单 -->
+<div class="mask" id="maskExp">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-emoji">⏰</div>
+      <div>
+        <h2>临期提醒</h2>
+        <p class="sheet-sub" id="expSub">最近 7 天要吃的都在这</p>
+      </div>
+      <button class="x-btn" data-close="exp">✕</button>
+    </div>
+    <div class="exp-list" id="expList"></div>
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" data-close="exp">知道啦</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastText"></span><button id="toastUndo">撤销</button></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var KEY = "fridge247.v1";
+  var DAY = 864e5;
+
+  var ZONES = {
+    fridge:  { name: "冷藏室", temp: "4°C",  vol: "124L", rows: 4 },
+    door:    { name: "门架",   temp: "4°C",  vol: "—",    rows: 3 },
+    mid:     { name: "变温室", temp: "-4°C", vol: "46L",  rows: 1 },
+    freezer: { name: "冷冻室", temp: "-18°C",vol: "77L",  rows: 3 }
+  };
+  var ZONE_KEYS = ["fridge","door","mid","freezer"];
+
+  var UNITS = ["颗","个","根","枚","盒","袋","瓶","把","条","块","串","支","头","kg","g","L","ml"];
+  var DECIMAL_UNITS = { kg:0.1, L:0.1, g:50, ml:50 };
+
+  // 各层默认保质期（天）
+  var DEFAULT_SHELF = { fridge: 7, door: 30, mid: 5, freezer: 90 };
+  var SHELF_OPTS = [
+    [1,"1 天"],[2,"2 天"],[3,"3 天"],[5,"5 天"],[7,"7 天（一周）"],
+    [10,"10 天"],[15,"15 天"],[20,"20 天"],[30,"1 个月"],[45,"1.5 个月"],
+    [60,"2 个月"],[90,"3 个月"],[120,"4 个月"],[180,"半年"],[365,"1 年"],
+    [0,"不限（长期）"]
+  ];
+  var WARN_DAYS = 7;   // 7 天内显示徽章
+  var SOON_DAYS = 3;   // 3 天内算临期，顶栏计数
+
+  /* ---------- 日期 ---------- */
+  function pad2(n){ return (n < 10 ? "0" : "") + n; }
+  function ymd(d){
+    d = d || new Date();
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+  function dateOf(s){
+    if(!s) return null;
+    var p = String(s).split("-");
+    if(p.length < 3) return null;
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function addDays(s, n){
+    var d = dateOf(s) || new Date();
+    return ymd(new Date(d.getTime() + n * DAY));
+  }
+  function daysLeft(it){
+    if(!it.exp) return null;
+    var a = dateOf(ymd()), b = dateOf(it.exp);
+    if(!a || !b) return null;
+    return Math.round((b - a) / DAY);
+  }
+  // 临期状态：over(已过期/今天) > soon(≤3天) > warn(≤7天) > fine
+  function expInfo(it){
+    var left = daysLeft(it);
+    if(left === null) return null;
+    var lvl = left <= 0 ? "over" : (left <= SOON_DAYS ? "soon" : (left <= WARN_DAYS ? "warn" : "fine"));
+    var short = left < 0 ? "过期" : (left === 0 ? "今天" : left + "天");
+    var txt = left < 0 ? "已过期 " + (-left) + " 天" : (left === 0 ? "今天到期" : "剩 " + left + " 天");
+    return { left: left, lvl: lvl, short: short, txt: txt };
+  }
+
+  var PRESETS = [
+    ["🥬","大白菜","颗"], ["🥚","鸡蛋","个"], ["🥛","牛奶","L"],  ["🍅","西红柿","个"],
+    ["🥒","黄瓜","根"],   ["🥕","胡萝卜","根"], ["🧄","大蒜","头"], ["🥦","西兰花","颗"],
+    ["🌽","玉米","根"],   ["🍄","蘑菇","盒"],  ["🍎","苹果","个"], ["🍇","葡萄","串"],
+    ["🍞","面包","袋"],   ["🧀","奶酪","块"],  ["🥩","猪肉","g"],  ["🍗","鸡肉","g"],
+    ["🐟","鱼","条"],     ["🥟","水饺","袋"],  ["🍦","冰淇淋","支"], ["🥤","酸奶","盒"],
+    ["🍺","啤酒","瓶"],   ["🥬","生菜","颗"],  ["🫑","青椒","个"], ["🧅","洋葱","个"]
+  ];
+
+  /* ---------- 数据 ---------- */
+  function newId(){ return "i" + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+  function seed(){
+    var t = Date.now();
+    // [图标, 名称, 单位, 现有量, 初始量, 几天前存入, 保质天数]
+    var raw = {
+      fridge: [
+        ["🥬","大白菜","颗",2,3,2,5], ["🍅","西红柿","个",3,5,3,10], ["🥒","黄瓜","根",2,4,5,6],
+        ["🥚","鸡蛋","个",8,12,6,30], ["🥤","酸奶","盒",4,6,4,7], ["🥦","西兰花","颗",1,1,8,7]
+      ],
+      door: [
+        ["🥛","牛奶","L",0.6,1,1,5], ["🥫","番茄酱","瓶",1,1,20,180], ["🌶","辣酱","瓶",0.5,1,40,365]
+      ],
+      mid: [
+        ["🍗","鸡胸肉","g",400,500,2,4], ["🧊","嫩豆腐","盒",1,2,3,4]
+      ],
+      freezer: [
+        ["🥟","三鲜水饺","袋",1,2,20,180], ["🍖","鸡翅中","g",500,500,12,240], ["🍦","冰淇淋","支",3,6,30,180]
+      ]
+    };
+    var data = { fridge: [], door: [], mid: [], freezer: [] };
+    Object.keys(raw).forEach(function(z){
+      raw[z].forEach(function(r){
+        var added = ymd(new Date(t - r[5] * DAY));
+        var shelf = r[6];
+        data[z].push({
+          id: newId(), emoji: r[0], name: r[1], unit: r[2],
+          qty: r[3], init: r[4], addedAt: dateOf(added).getTime(),
+          added: added, shelf: shelf, exp: shelf > 0 ? addDays(added, shelf) : null
+        });
+      });
+    });
+    return data;
+  }
+
+  var data = load();
+
+  function load(){
+    try{
+      var s = localStorage.getItem(KEY);
+      if(!s) return seed();
+      var d = JSON.parse(s);
+      if(!d || !d.fridge) return seed();
+      ZONE_KEYS.forEach(function(z){ if(!Array.isArray(d[z])) d[z] = []; });
+
+      // v1 -> v2：新增门架层，把冷藏室里的牛奶挪到门架
+      if(d.v !== 2){
+        d.v = 2;
+        var mi = -1;
+        d.fridge.forEach(function(x, i){ if(x.name === "牛奶" && mi < 0) mi = i; });
+        if(mi >= 0) d.door.push(d.fridge.splice(mi, 1)[0]);
+      }
+
+      // v2 -> v3：补上存入日期与保质期（老数据按所在层给默认天数）
+      if(d.v !== 3){
+        d.v = 3;
+        ZONE_KEYS.forEach(function(z){
+          (d[z] || []).forEach(function(it){
+            if(!it.added) it.added = ymd(new Date(it.addedAt || Date.now()));
+            if(it.exp === undefined){
+              var dd = DEFAULT_SHELF[z] || 7;
+              it.shelf = dd;
+              it.exp = dd > 0 ? addDays(it.added, dd) : null;
+            }
+          });
+        });
+      }
+      return d;
+    }catch(e){ return seed(); }
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){}
+  }
+
+  /* ---------- 工具 ---------- */
+  var $ = function(s, r){ return (r||document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function fmt(v){
+    var n = Math.round(v * 100) / 100;
+    return String(n);
+  }
+  function ratio(it){
+    if(!it.init || it.init <= 0) return 0;
+    return Math.max(0, Math.min(1, it.qty / it.init));
+  }
+  function level(r){
+    return r <= 0.3 ? "low" : (r <= 0.6 ? "mid" : "ok");
+  }
+  function daysIn(it){
+    return Math.max(0, Math.floor((Date.now() - (it.addedAt || Date.now())) / DAY));
+  }
+  function stepOf(unit){ return DECIMAL_UNITS[unit] || 1; }
+  function snap(v, unit){
+    if(unit === "g" || unit === "ml") return Math.max(10, Math.round(v / 10) * 10);
+    if(unit === "kg" || unit === "L") return Math.round(v * 100) / 100;
+    return Math.max(1, Math.round(v));
+  }
+  function findItem(id){
+    var i, j;
+    for(i = 0; i < ZONE_KEYS.length; i++){
+      var z = ZONE_KEYS[i];
+      for(j = 0; j < data[z].length; j++){
+        if(data[z][j].id === id) return { zone: z, item: data[z][j], index: j };
+      }
+    }
+    return null;
+  }
+  function zoneOf(id){
+    var zones = ZONE_KEYS, i;
+    for(i = 0; i < zones.length; i++){
+      if(data[zones[i]].some(function(it){ return it.id === id; })) return zones[i];
+    }
+    return null;
+  }
+
+  /* ---------- 渲染 ---------- */
+  function itemHTML(it, size){
+    var r = ratio(it);
+    var e = expInfo(it);
+    var hot = e && e.lvl !== "fine";
+    var tip = it.name + (e ? " · " + e.txt : "") + " · 存入 " + (it.added || "—");
+    return '<button class="item ' + (size === "sm" ? "item--sm " : "") + 'lvl-' + level(r) +
+        (hot ? " exp-" + e.lvl : "") + '" data-item="' + it.id + '" title="' + esc(tip) + '">' +
+      (hot ? '<span class="exp-badge exp-' + e.lvl + '">' + esc(e.short) + '</span>' : "") +
+      '<span class="item-bar">' +
+        '<span class="item-bar-fill" style="width:' + (r * 100).toFixed(1) + '%"></span>' +
+        '<span class="item-bar-txt">' + esc(fmt(it.qty) + it.unit) + '</span>' +
+      '</span>' +
+      '<span class="item-emoji">' + it.emoji + '</span>' +
+      '<span class="item-name">' + esc(it.name) + '</span>' +
+    '</button>';
+  }
+
+  function itemDoorHTML(it){
+    var r = ratio(it);
+    var e = expInfo(it);
+    var hot = e && e.lvl !== "fine";
+    var tip = it.name + (e ? " · " + e.txt : "") + " · 存入 " + (it.added || "—");
+    return '<button class="item item--door lvl-' + level(r) + (hot ? " exp-" + e.lvl : "") +
+        '" data-item="' + it.id + '" title="' + esc(tip) + '">' +
+      (hot ? '<span class="exp-dot exp-' + e.lvl + '"></span>' : "") +
+      '<span class="d-emoji">' + it.emoji + '</span>' +
+      '<span class="d-main">' +
+        '<span class="d-name">' + esc(it.name) + '</span>' +
+        '<span class="item-bar">' +
+          '<span class="item-bar-fill" style="width:' + (r * 100).toFixed(1) + '%"></span>' +
+          '<span class="item-bar-txt">' + esc(fmt(it.qty) + it.unit) + '</span>' +
+        '</span>' +
+      '</span>' +
+    '</button>';
+  }
+
+  // 把物品按顺序均匀分到 N 层（前面的层多放一个）
+  function rowsOf(list, rows){
+    var n = list.length;
+    var base = Math.floor(n / rows), extra = n % rows;
+    var out = [], i, pos = 0, take;
+    for(i = 0; i < rows; i++){
+      take = base + (i < extra ? 1 : 0);
+      out.push(list.slice(pos, pos + take));
+      pos += take;
+    }
+    return out;
+  }
+
+  function renderShelves(sel, list, rows, size, emptyText){
+    var chunks = rowsOf(list, rows), html = "", r, i;
+    for(r = 0; r < rows; r++){
+      html += '<div class="shelf"><div class="shelf-items">';
+      if(list.length === 0 && r === 0){
+        html += '<div class="empty-tip">' + emptyText + '</div>';
+      }else{
+        for(i = 0; i < chunks[r].length; i++) html += itemHTML(chunks[r][i], size);
+      }
+      html += '</div><div class="shelf-glass"></div></div>';
+    }
+    $(sel).innerHTML = html;
+  }
+
+  function renderDoorBins(){
+    var chunks = rowsOf(data.door, 3), html = "", i, j;
+    for(i = 0; i < 3; i++){
+      html += '<div class="door-bin">';
+      for(j = 0; j < chunks[i].length; j++) html += itemDoorHTML(chunks[i][j]);
+      html += '</div>';
+    }
+    $("#doorBins").innerHTML = html;
+  }
+
+  function renderBin(zone, el){
+    if(data[zone].length === 0){
+      el.innerHTML = '<div class="empty-tip">这一层还空着</div>';
+      return;
+    }
+    el.innerHTML = data[zone].map(function(it){ return itemHTML(it, "sm"); }).join("");
+  }
+
+  function render(){
+    renderShelves("#shelvesFridge", data.fridge, 4, "", "冷藏室空空的<br>点右上角「放入食材」");
+    renderDoorBins();
+    renderShelves("#shelvesFreezer", data.freezer, 3, "sm", "冷冻室还空着");
+    renderBin("mid", $("#binMid"));
+
+    var total = 0, low = 0;
+    ZONE_KEYS.forEach(function(z){
+      total += data[z].length;
+      data[z].forEach(function(it){ if(ratio(it) <= 0.3) low++; });
+    });
+    $("#statItems").textContent = total;
+    $("#statLow").textContent = low;
+
+    renderExpUI();
+    save();
+  }
+
+  /* ---------- 临期提醒 ---------- */
+  // 7 天内到期或已过期的，按紧急度排序
+  function expList(){
+    var out = [];
+    ZONE_KEYS.forEach(function(z){
+      data[z].forEach(function(it){
+        var e = expInfo(it);
+        if(e && e.left <= WARN_DAYS) out.push({ it: it, zone: z, e: e });
+      });
+    });
+    out.sort(function(a, b){ return a.e.left - b.e.left; });
+    return out;
+  }
+
+  function renderExpUI(){
+    var list = expList();
+    var urgent = list.filter(function(x){ return x.e.left <= SOON_DAYS; });
+    var over = urgent.filter(function(x){ return x.e.left <= 0; });
+
+    $("#statExp").textContent = urgent.length;
+    $("#statExpBtn").classList.toggle("is-hot", urgent.length > 0);
+
+    var banner = $("#expBanner");
+    if(urgent.length === 0){
+      banner.className = "exp-banner";
+      banner.innerHTML = "";
+      return;
+    }
+    var names = urgent.slice(0, 3).map(function(x){ return x.it.name; }).join("、");
+    banner.className = "exp-banner show" + (over.length ? " is-over" : "");
+    banner.innerHTML =
+      '<span class="eb-ico">' + (over.length ? "⚠️" : "⏰") + '</span>' +
+      '<span class="eb-txt">' + (over.length
+        ? '<b>' + over.length + ' 样已过期</b>' +
+          (urgent.length > over.length ? '，' + (urgent.length - over.length) + ' 样快到期' : '')
+        : '<b>' + urgent.length + ' 样快到期</b>') +
+        '：' + esc(names) + (urgent.length > 3 ? " 等" : "") + '，先吃它们</span>' +
+      '<button class="eb-btn" id="ebBtn">查看</button>';
+  }
+
+  function openExp(){
+    var list = expList();
+    $("#expSub").textContent = list.length
+      ? "最近 " + WARN_DAYS + " 天要吃的有 " + list.length + " 样，点一下就能取用"
+      : "暂时没有快过期的，放心吃";
+    $("#expList").innerHTML = list.length
+      ? list.map(function(x){
+          return '<button class="exp-row" data-item="' + x.it.id + '">' +
+            '<span class="er-emoji">' + x.it.emoji + '</span>' +
+            '<span class="er-main">' +
+              '<span class="er-name">' + esc(x.it.name) + ' · ' + esc(fmt(x.it.qty) + x.it.unit) + '</span>' +
+              '<span class="er-sub">' + esc(locLabel(x.zone, x.it.id)) +
+                ' · 到期 ' + esc(String(x.it.exp).slice(5)) + ' · 存入 ' + esc(String(x.it.added || "").slice(5)) + '</span>' +
+            '</span>' +
+            '<span class="er-left exp-' + x.e.lvl + '">' + esc(x.e.txt) + '</span>' +
+          '</button>';
+        }).join("")
+      : '<div class="empty-tip">冰箱里没有临期食材</div>';
+    $("#maskExp").classList.add("show");
+  }
+
+  // 位置描述：冷藏室第2层 / 门架第1层 / 冷冻室第3层 / 变温室大抽屉
+  function locLabel(zone, id){
+    if(zone === "mid") return "变温室 · 大抽屉";
+    var rows = ZONES[zone].rows;
+    var chunks = rowsOf(data[zone], rows), r, i;
+    for(r = 0; r < rows; r++){
+      for(i = 0; i < chunks[r].length; i++){
+        if(chunks[r][i].id === id) return ZONES[zone].name + " · 第" + (r + 1) + "层";
+      }
+    }
+    return ZONES[zone].name;
+  }
+
+  /* ---------- 开关门 ---------- */
+  function toggleBay(zone){
+    var bay = $('.bay[data-bay="' + zone + '"]');
+    if(!bay) return;
+    bay.classList.toggle("is-open");
+  }
+
+  /* ---------- 取用弹窗 ---------- */
+  var useState = { id: null, max: 0 };
+
+  function openUse(id){
+    var f = findItem(id);
+    if(!f) return;
+    var it = f.item;
+    $("#maskExp").classList.remove("show");
+    useState.id = id;
+    useState.max = it.qty;
+
+    $("#useEmoji").textContent = it.emoji;
+    $("#useName").textContent = it.name;
+    $("#useSub").textContent = locLabel(f.zone, it.id) + " · 剩余 " + fmt(it.qty) + it.unit + " / 共 " + fmt(it.init) + it.unit;
+    $("#useUnitHint").textContent = "单位：" + it.unit;
+
+    var meta = "";
+    var e = expInfo(it);
+    var d = daysIn(it);
+    meta += '<span class="tag">存入 ' + esc(String(it.added || "").slice(5) || "—") +
+      (d > 0 ? "（" + d + " 天前）" : "（今天）") + '</span>';
+    if(e){
+      var tcls = e.lvl === "over" ? " over" : (e.lvl === "soon" ? " soon" : (e.lvl === "warn" ? " old" : ""));
+      meta += '<span class="tag' + tcls + '">到期 ' + esc(String(it.exp).slice(5)) + " · " + esc(e.txt) + '</span>';
+    }else{
+      meta += '<span class="tag">未设保质期</span>';
+    }
+    if(it.unit === "g" || it.unit === "ml") meta += '<span class="tag">每份约 100' + it.unit + '</span>';
+    $("#useMeta").innerHTML = meta;
+
+    var input = $("#useInput");
+    var def = (it.unit === "g" || it.unit === "ml") ? 100 : stepOf(it.unit);
+    input.value = fmt(Math.min(def, it.qty));
+    input.step = stepOf(it.unit);
+    input.max = it.qty;
+
+    paintUseBar(it);
+    buildQuick(it);
+    $("#maskUse").classList.add("show");
+  }
+
+  function buildQuick(it){
+    var chips;
+    if(it.unit === "g" || it.unit === "ml") chips = [[100, "100" + it.unit], [250, "250" + it.unit]];
+    else if(it.unit === "kg" || it.unit === "L") chips = [[0.1, "0.1" + it.unit], [0.5, "0.5" + it.unit]];
+    else chips = [[1, "1 " + it.unit], [2, "2 " + it.unit]];
+
+    var html = "";
+    chips.forEach(function(c){
+      if(c[0] < it.qty) html += '<button data-amt="' + c[0] + '">' + c[1] + '</button>';
+    });
+    html += '<button data-amt="half">一半</button>';
+    html += '<button data-amt="all" class="danger">全部取完</button>';
+    $("#quickRow").innerHTML = html;
+  }
+
+  function paintUseBar(it){
+    var r = ratio(it);
+    var bar = $("#useBar");
+    bar.className = "big-bar lvl-" + level(r);
+    $("#useBarFill").style.width = (r * 100).toFixed(1) + "%";
+    $("#useBarTxt").textContent = fmt(it.qty) + " / " + fmt(it.init) + " " + it.unit;
+  }
+
+  function closeMask(id){
+    var map = { add: "#maskAdd", use: "#maskUse", exp: "#maskExp" };
+    var el = $(map[id] || "#maskUse");
+    if(el) el.classList.remove("show");
+  }
+
+  function doUse(){
+    var f = findItem(useState.id);
+    if(!f) return;
+    var it = f.item;
+    var v = parseFloat($("#useInput").value);
+
+    if(!isFinite(v) || v <= 0){
+      toast("请输入要取用的数量", false);
+      return;
+    }
+    if(v > it.qty + 1e-9){
+      toast("最多只有 " + fmt(it.qty) + it.unit, false);
+      return;
+    }
+
+    var snapshot = JSON.stringify(data);
+    var left = Math.round((it.qty - v) * 1000) / 1000;
+
+    if(left <= 0.0001){
+      data[f.zone].splice(f.index, 1);
+      closeMask("use");
+      render();
+      toast("「" + it.name + "」已吃完，记下来啦", true, snapshot);
+    }else{
+      it.qty = left;
+      closeMask("use");
+      render();
+      toast("取出 " + fmt(v) + it.unit + " " + it.name + "，还剩 " + fmt(left) + it.unit, true, snapshot);
+    }
+  }
+
+  /* ---------- 添加 ---------- */
+  var addState = { zone: "fridge", emoji: "🥬", presetName: "", presetUnit: "颗", shelfTouched: false };
+
+  function buildAddUI(){
+    var sel = $("#addUnit");
+    sel.innerHTML = UNITS.map(function(u){ return '<option value="' + u + '">' + u + '</option>'; }).join("");
+    sel.value = "个";
+
+    $("#addShelf").innerHTML = SHELF_OPTS.map(function(o){
+      return '<option value="' + o[0] + '">' + o[1] + '</option>';
+    }).join("");
+
+    $("#presetGrid").innerHTML = PRESETS.map(function(p, i){
+      return '<button type="button" data-preset="' + i + '" title="' + esc(p[1]) + '">' + p[0] + '</button>';
+    }).join("");
+  }
+
+  function updateAddExpHint(){
+    var added = $("#addDate").value || ymd();
+    var days = parseInt($("#addShelf").value, 10) || 0;
+    var hint = $("#addExpHint");
+    if(!days){
+      hint.className = "exp-hint";
+      hint.innerHTML = "<span>长期保存，不设到期日</span>";
+      return;
+    }
+    var exp = addDays(added, days);
+    var a = dateOf(ymd()), b = dateOf(exp);
+    var left = (a && b) ? Math.round((b - a) / DAY) : 0;
+    var cls = left <= 0 ? "over" : (left <= SOON_DAYS ? "soon" : "");
+    var t = left < 0 ? "已过期 " + (-left) + " 天" : (left === 0 ? "今天到期" : "还有 " + left + " 天");
+    hint.className = "exp-hint " + cls;
+    hint.innerHTML = "<span>到期日 <b>" + esc(exp) + "</b></span><span>" + esc(t) + "</span>";
+  }
+
+  function openAdd(zone){
+    addState.zone = zone || "fridge";
+    addState.emoji = "🥬";
+    addState.presetName = "";
+    addState.shelfTouched = false;
+    $$("#zoneChips button").forEach(function(b){
+      b.classList.toggle("on", b.dataset.zone === addState.zone);
+    });
+    $("#addName").value = "";
+    $("#addQty").value = "1";
+    $("#addUnit").value = "个";
+    $("#addDate").value = ymd();
+    $("#addDate").max = ymd();
+    $("#addShelf").value = String(DEFAULT_SHELF[addState.zone] || 7);
+    updateAddExpHint();
+    $$("#presetGrid button").forEach(function(b){ b.classList.remove("on"); });
+    $("#maskAdd").classList.add("show");
+    setTimeout(function(){ $("#addName").focus(); }, 260);
+  }
+
+  function doAdd(){
+    var name = $("#addName").value.trim();
+    var qty = parseFloat($("#addQty").value);
+    var unit = $("#addUnit").value || "个";
+    var added = $("#addDate").value || ymd();
+    var shelf = parseInt($("#addShelf").value, 10);
+    if(!isFinite(shelf) || shelf < 0) shelf = 0;
+
+    if(!name){ toast("先写个名字吧", false); return; }
+    if(!isFinite(qty) || qty <= 0){ toast("数量要大于 0", false); return; }
+    if(!dateOf(added)){ toast("存入日期不太对，选一个吧", false); return; }
+
+    var exp = shelf > 0 ? addDays(added, shelf) : null;
+    var snapshot = JSON.stringify(data);
+    data[addState.zone].push({
+      id: newId(), emoji: addState.emoji || "🥡", name: name, unit: unit,
+      qty: qty, init: qty,
+      addedAt: dateOf(added).getTime(), added: added, shelf: shelf, exp: exp
+    });
+    closeMask("add");
+    render();
+    toast("「" + name + "」已放进" + ZONES[addState.zone].name + (exp ? "，" + exp.slice(5) + " 到期" : "，长期保存"), true, snapshot);
+
+    // 自动打开那一层，让用户看到刚放的东西
+    var bayKey = addState.zone === "door" ? "fridge" : addState.zone;
+    var bay = $('.bay[data-bay="' + bayKey + '"]');
+    if(bay && !bay.classList.contains("is-open")) toggleBay(bayKey);
+  }
+
+  /* ---------- Toast ---------- */
+  var toastTimer = null, toastSnapshot = null;
+  function toast(msg, undoable, snapshot){
+    $("#toastText").textContent = msg;
+    toastSnapshot = undoable ? (snapshot || null) : null;
+    $("#toastUndo").style.display = toastSnapshot ? "" : "none";
+    var t = $("#toast");
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 4200);
+  }
+  $("#toastUndo").addEventListener("click", function(){
+    if(!toastSnapshot) return;
+    try{ data = JSON.parse(toastSnapshot); }catch(e){}
+    toastSnapshot = null;
+    $("#toast").classList.remove("show");
+    render();
+    toast("已撤销", false);
+  });
+
+  /* ---------- 事件 ---------- */
+  document.addEventListener("click", function(e){
+    if(e.target.closest("#ebBtn")){
+      e.preventDefault();
+      openExp();
+      return;
+    }
+    var toggle = e.target.closest("[data-toggle]");
+    if(toggle){
+      e.preventDefault();
+      toggleBay(toggle.dataset.toggle);
+      return;
+    }
+    var item = e.target.closest("[data-item]");
+    if(item){
+      e.preventDefault();
+      openUse(item.dataset.item);
+      return;
+    }
+  });
+
+  // 取用数值控制
+  $("#useMinus").addEventListener("click", function(){
+    var f = findItem(useState.id); if(!f) return;
+    var s = stepOf(f.item.unit);
+    var input = $("#useInput");
+    input.value = fmt(Math.max(s, (parseFloat(input.value) || 0) - s));
+  });
+  $("#usePlus").addEventListener("click", function(){
+    var f = findItem(useState.id); if(!f) return;
+    var s = stepOf(f.item.unit);
+    var input = $("#useInput");
+    input.value = fmt(Math.min(f.item.qty, (parseFloat(input.value) || 0) + s));
+  });
+  $("#quickRow").addEventListener("click", function(e){
+    var b = e.target.closest("[data-amt]");
+    if(!b) return;
+    var f = findItem(useState.id);
+    if(!f) return;
+    var it = f.item, amt = b.dataset.amt, v;
+    if(amt === "all") v = it.qty;
+    else if(amt === "half") v = snap(it.qty / 2, it.unit);
+    else v = Math.min(it.qty, parseFloat(amt));
+    $("#useInput").value = fmt(v);
+  });
+  $("#useConfirm").addEventListener("click", doUse);
+
+  // 关闭弹窗
+  $$("[data-close]").forEach(function(b){
+    b.addEventListener("click", function(){ closeMask(b.dataset.close); });
+  });
+  $$(".mask").forEach(function(m){
+    m.addEventListener("click", function(e){ if(e.target === m) m.classList.remove("show"); });
+  });
+
+  // 添加弹窗
+  $("#btnAdd").addEventListener("click", function(){ openAdd("fridge"); });
+  $$("#zoneChips button").forEach(function(b){
+    b.addEventListener("click", function(){
+      addState.zone = b.dataset.zone;
+      $$("#zoneChips button").forEach(function(x){ x.classList.toggle("on", x === b); });
+      if(!addState.shelfTouched){
+        $("#addShelf").value = String(DEFAULT_SHELF[addState.zone] || 7);
+      }
+      updateAddExpHint();
+    });
+  });
+  $("#addShelf").addEventListener("change", function(){
+    addState.shelfTouched = true;
+    updateAddExpHint();
+  });
+  $("#addDate").addEventListener("change", updateAddExpHint);
+  $("#statExpBtn").addEventListener("click", openExp);
+  $("#presetGrid").addEventListener("click", function(e){
+    var b = e.target.closest("[data-preset]");
+    if(!b) return;
+    var p = PRESETS[+b.dataset.preset];
+    addState.emoji = p[0];
+    addState.presetName = p[1];
+    $("#addName").value = p[1];
+    $("#addUnit").value = p[2];
+    $$("#presetGrid button").forEach(function(x){ x.classList.toggle("on", x === b); });
+  });
+  $("#addConfirm").addEventListener("click", doAdd);
+
+  // 键盘
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape"){
+      $$(".mask").forEach(function(m){ m.classList.remove("show"); });
+      $$(".bay").forEach(function(b){ b.classList.remove("is-open"); });
+    }
+    if(e.key === "Enter"){
+      if($("#maskUse").classList.contains("show")) doUse();
+      else if($("#maskAdd").classList.contains("show")) doAdd();
+    }
+  });
+
+  // 首次进入：自动开一下冷藏门，给个引导（?noauto=1 可关闭）
+  buildAddUI();
+  render();
+
+  // ?open=fridge,mid 可直接打开指定层
+  var mOpen = location.search.match(/[?&]open=([^&]*)/);
+  if(mOpen && mOpen[1]){
+    mOpen[1].split(",").forEach(function(z){
+      var b = $('.bay[data-bay="' + z.trim() + '"]');
+      if(b) b.classList.add("is-open");
+    });
+  }else if(!/[?&]noauto=1/.test(location.search)){
+    setTimeout(function(){
+      var bay = $('.bay[data-bay="fridge"]');
+      if(bay) bay.classList.add("is-open");
+    }, 620);
+  }
+  if(!localStorage.getItem(KEY)) save();
+})();
+</script>
+</body>
+</html>
