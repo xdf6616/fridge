@@ -168,7 +168,9 @@
 
   /* 上层：主搁架 + 右侧门架 */
   .top-layout{height:100%;display:flex;gap:6px}
-  .top-layout .shelves{flex:1;min-width:0}
+  .top-layout .shelves{flex:1;min-width:0;transition:padding-left .95s cubic-bezier(.22,.9,.24,1)}
+  /* 门开到左边后会压住内胆最左侧一条，给搁架让出空间，避免最左边那张卡被门盖住 */
+  .bay.is-open .top-layout .shelves{padding-left:46px}
   .door-col{
     flex:0 0 88px;width:88px;display:flex;flex-direction:column;border-radius:8px;
     padding:3px 3px 2px;
@@ -587,6 +589,21 @@
     background:#fff;font:inherit;font-size:11.5px;color:#5b6f83;transition:.15s;
   }
   .zone-chips button.on{border-color:#2a63d8;background:#eef5ff;color:#1f56c4;font-weight:700;box-shadow:0 0 0 3px rgba(42,99,216,.1)}
+
+  /* 第几层（从上往下数） */
+  .field-sub{
+    font-size:11.5px;font-weight:600;color:#4a5f73;margin:12px 0 7px;
+    display:flex;justify-content:space-between;align-items:baseline;
+  }
+  .field-sub em{font-style:normal;font-size:10.5px;font-weight:400;color:var(--muted)}
+  .row-chips{flex-wrap:wrap;gap:5px}
+  .row-chips button{font-size:11px;padding:8px 2px;border-radius:10px;flex:1 1 0;min-width:0}
+
+  /* 某层东西多时自动收窄卡片，避免横向溢出 */
+  .shelf-items.tight .item{width:auto;flex:1 1 0;min-width:0;overflow:hidden}
+  .shelf-items.tight .item-bar{overflow:hidden}
+  .shelf-items.tight .item-name{font-size:9.5px}
+  .shelf-items.tight .item-bar-txt{font-size:8px}
   .input{
     width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 13px;font:inherit;
     font-size:14px;background:#f8fbfe;color:var(--ink);outline:none;transition:.15s;
@@ -875,6 +892,11 @@
       <button data-zone="freezer">冷冻室</button>
     </div>
 
+    <div class="field-sub" id="rowField">
+      放在第几层 <em>从上往下数</em>
+    </div>
+    <div class="zone-chips row-chips" id="rowChips"></div>
+
     <div class="field-label">常用食材 <em>点一下自动填好</em></div>
     <div class="emoji-grid" id="presetGrid"></div>
 
@@ -1031,12 +1053,24 @@
   var UNIT_ALIAS = { "公斤":"kg", "千克":"kg", "克":"g", "升":"L", "毫升":"ml", "斤":"斤", "两":"两" };
 
   var ZONE_RULES = [
-    ["freezer", /冷冻室|冷冻|冰柜|速冻|下层|底下|最下面/],
+    ["freezer", /冷冻室|冷冻|冰柜|速冻|下层|底下|最下面|最下层/],
     ["mid",     /变温室|变温|软冷冻|微冻|中间层|中层/],
     ["door",    /门架|门上|侧门/],
     ["fridge",  /冷藏室|冷藏|保鲜|上层|上面/]
   ];
-  var ZONE_ALL_RE = /冷冻室|冷冻|冰柜|速冻|下层|底下|最下面|变温室|变温|软冷冻|微冻|中间层|中层|门架|门上|侧门|冷藏室|冷藏|保鲜|上层|上面/g;
+  // 明确说了「冷藏/冷冻/门架/变温」时，优先按明确的来；只有说不清的位置词才用下面的
+  var ZONE_EXPLICIT = [
+    ["freezer", /冷冻室|冷冻|冰柜|速冻/],
+    ["mid",     /变温室|变温|软冷冻|微冻/],
+    ["door",    /门架|门上|侧门/],
+    ["fridge",  /冷藏室|冷藏|保鲜/]
+  ];
+  var ZONE_HINT = [
+    ["freezer", /最下层|最下面|底下/],
+    ["mid",     /中间层|中层/],
+    ["fridge",  /最上层|上层|上面/]
+  ];
+  var ZONE_ALL_RE = /最下面|最下层|最上层|最底层|冷冻室|冷冻|冰柜|速冻|下层|底下|变温室|变温|软冷冻|微冻|中间层|中层|门架|门上|侧门|冷藏室|冷藏|保鲜|上层|上面/g;
 
   var STOP_WORDS = ["帮我","帮忙","麻烦","添加","加上","加进","加入","放进","放入","放在","放到",
     "放进去","塞进","冰箱里","冰箱","里面","记一下","我要","给我","再来","再来点","买回来",
@@ -1049,6 +1083,7 @@
     if(!s) return NaN;
     if(/^[0-9]+(\.[0-9]+)?$/.test(s)) return parseFloat(s);
     if(s === "半") return 0.5;
+    if(s === "十") return 10;
     if(s.length === 1) return CN_DIGIT[s] !== undefined ? CN_DIGIT[s] : NaN;
     var m = s.match(/^([一二三四五六七八九])?十([一二三四五六七八九])?$/);
     if(m) return (m[1] ? CN_DIGIT[m[1]] : 1) * 10 + (m[2] ? CN_DIGIT[m[2]] : 0);
@@ -1093,6 +1128,39 @@
     return 0;
   }
 
+  // 第几层（从上往下数）：第2层 / 二层 / 最上层 / 最下面 / 中间那层
+  function pickRow(text, zone){
+    var rows = (ZONES[zone] && ZONES[zone].rows) || 1;
+    if(rows <= 1) return null;
+    var m, n;
+
+    if(/最上面|最上层|最上边|第一层|头一层|最顶/.test(text)){
+      m = text.match(/最上面|最上层|最上边|第一层|头一层|最顶/);
+      return { row: 1, raw: m[0] };
+    }
+    if(/最下面|最下层|最下边|最底层|最底|底下那层/.test(text)){
+      m = text.match(/最下面|最下层|最下边|最底层|最底|底下那层/);
+      return { row: rows, raw: m[0] };
+    }
+    if(/中间那层|中间层|正中间|当中那层/.test(text)){
+      m = text.match(/中间那层|中间层|正中间|当中那层/);
+      return { row: Math.ceil(rows / 2), raw: m[0] };
+    }
+
+    m = text.match(/第\s*([0-9]+|[一二三四五六七八九十两]{1,3})\s*(层|格|排|层架|搁架)/);
+    if(m){
+      n = cnNum(m[1]);
+      if(isFinite(n) && n >= 1) return { row: Math.min(rows, Math.round(n)), raw: m[0] };
+    }
+    // “二层”“三层”这种不带“第”的说法
+    m = text.match(/([一二三四五六七八九])\s*(层|格|排)/);
+    if(m){
+      n = cnNum(m[1]);
+      if(isFinite(n) && n >= 1) return { row: Math.min(rows, n), raw: m[0] };
+    }
+    return null;
+  }
+
   function cleanName(text){
     var t = text.replace(/[0-9a-zA-Z]+/g, " ");
     STOP_WORDS.forEach(function(w){ t = t.split(w).join(" "); });
@@ -1113,11 +1181,22 @@
     var addedAgo = pickAdded(work);
     work = work.replace(/大前天|前天|昨天|昨儿|昨晚/g, " ");
 
-    var zone = "fridge", i;
-    for(i = 0; i < ZONE_RULES.length; i++){
-      if(ZONE_RULES[i][1].test(work)){ zone = ZONE_RULES[i][0]; break; }
+    // 区域判断：先看有没有明说「冷藏/冷冻/门架/变温」，没有再靠「上层/下层」这类位置词
+    var zone = "fridge", i, hitZone = null;
+    for(i = 0; i < ZONE_EXPLICIT.length; i++){
+      if(ZONE_EXPLICIT[i][1].test(work)){ hitZone = ZONE_EXPLICIT[i][0]; break; }
     }
+    if(!hitZone){
+      for(i = 0; i < ZONE_HINT.length; i++){
+        if(ZONE_HINT[i][1].test(work)){ hitZone = ZONE_HINT[i][0]; break; }
+      }
+    }
+    if(hitZone) zone = hitZone;
     work = work.replace(ZONE_ALL_RE, " ");
+
+    // 第几层（必须在 zone 之后，因为层数取决于所选区域）
+    var rowHit = pickRow(text, zone);
+    if(rowHit) work = work.replace(rowHit.raw, " ");
 
     var q = pickQty(work);
     if(q) work = work.replace(q.raw, " ");
@@ -1131,7 +1210,10 @@
       });
     });
 
-    var name = hit ? hit[1] : cleanName(work);
+    var cleaned = cleanName(work);
+    var name = hit ? hit[1] : cleaned;
+    // 原话说得更具体时以原话为准：说「黄心菜」就别只记成「白菜」
+    if(hit && cleaned && cleaned.length > hitLen && text.indexOf(cleaned) >= 0) name = cleaned;
     if(!name) return { ok: false, reason: "没认出是什么东西，换个说法试试（例：两斤猪肉放冷冻）" };
 
     var emoji = hit ? hit[0] : "🥡";
@@ -1157,7 +1239,8 @@
 
     return {
       ok: true, name: name, emoji: emoji, unit: unit, qty: qty,
-      zone: zone, shelf: shelfDays, added: added, exp: exp, matched: !!hit
+      zone: zone, row: rowHit ? rowHit.row : 0,
+      shelf: shelfDays, added: added, exp: exp, matched: !!hit
     };
   }
   /* ===== 语音解析结束 ===== */
@@ -1174,7 +1257,8 @@
   /* ---------- 语音词库：[图标, 名称, 默认单位, 默认保质天数, 别名] ---------- */
   var FOOD_DB = [
     // 蔬菜
-    ["🥬","大白菜","颗",7,["白菜","娃娃菜"]], ["🥬","小白菜","颗",5,[]],
+    ["🥬","大白菜","颗",7,["白菜","大白菜叶"]], ["🥬","小白菜","颗",5,[]],
+    ["🥬","黄心菜","颗",7,["黄心白","小黄白"]], ["🥬","娃娃菜","颗",7,[]],
     ["🥬","生菜","颗",5,["球生菜"]], ["🥬","菠菜","把",4,[]],
     ["🥬","油麦菜","把",4,[]], ["🥬","空心菜","把",3,[]],
     ["🌿","韭菜","把",5,[]], ["🌿","香菜","把",5,["芫荽"]],
@@ -1399,23 +1483,36 @@
     '</button>';
   }
 
-  // 把物品按顺序均匀分到 N 层（前面的层多放一个）
-  function rowsOf(list, rows){
-    var n = list.length;
-    var base = Math.floor(n / rows), extra = n % rows;
-    var out = [], i, pos = 0, take;
-    for(i = 0; i < rows; i++){
-      take = base + (i < extra ? 1 : 0);
-      out.push(list.slice(pos, pos + take));
-      pos += take;
-    }
+  // 分层：指定了 row 的按 row 放（1 = 最上层），没指定的补到最空的那层
+  function chunksOf(zone, list){
+    var rows = (ZONES[zone] && ZONES[zone].rows) || 1;
+    var out = [], wait = [], i;
+
+    for(i = 0; i < rows; i++) out.push([]);
+
+    list.forEach(function(it){
+      var r = parseInt(it.row, 10);
+      if(isFinite(r) && r >= 1 && r <= rows) out[r - 1].push(it);
+      else wait.push(it);
+    });
+
+    // 没指定层的：每次放进当前最空的一层（同数量时优先上层），保持视觉均衡
+    wait.forEach(function(it){
+      var best = 0;
+      for(i = 1; i < rows; i++){
+        if(out[i].length < out[best].length) best = i;
+      }
+      out[best].push(it);
+    });
     return out;
   }
 
-  function renderShelves(sel, list, rows, size, emptyText){
-    var chunks = rowsOf(list, rows), html = "", r, i;
+  function renderShelves(sel, zone, list, size, emptyText){
+    var rows = ZONES[zone].rows;
+    var chunks = chunksOf(zone, list), html = "", r, i;
     for(r = 0; r < rows; r++){
-      html += '<div class="shelf"><div class="shelf-items">';
+      html += '<div class="shelf"><div class="shelf-items' +
+        (chunks[r].length > 4 ? " tight" : "") + '">';
       if(list.length === 0 && r === 0){
         html += '<div class="empty-tip">' + emptyText + '</div>';
       }else{
@@ -1427,7 +1524,7 @@
   }
 
   function renderDoorBins(){
-    var chunks = rowsOf(data.door, 3), html = "", i, j;
+    var chunks = chunksOf("door", data.door), html = "", i, j;
     for(i = 0; i < 3; i++){
       html += '<div class="door-bin">';
       for(j = 0; j < chunks[i].length; j++) html += itemDoorHTML(chunks[i][j]);
@@ -1445,9 +1542,9 @@
   }
 
   function render(){
-    renderShelves("#shelvesFridge", data.fridge, 4, "", "冷藏室空空的<br>点右上角「放入食材」");
+    renderShelves("#shelvesFridge", "fridge", data.fridge, "", "冷藏室空空的<br>点右上角「放入食材」");
     renderDoorBins();
-    renderShelves("#shelvesFreezer", data.freezer, 3, "sm", "冷冻室还空着");
+    renderShelves("#shelvesFreezer", "freezer", data.freezer, "sm", "冷冻室还空着");
     renderBin("mid", $("#binMid"));
 
     var total = 0, low = 0;
@@ -1527,7 +1624,7 @@
   function locLabel(zone, id){
     if(zone === "mid") return "变温室 · 大抽屉";
     var rows = ZONES[zone].rows;
-    var chunks = rowsOf(data[zone], rows), r, i;
+    var chunks = chunksOf(zone, data[zone]), r, i;
     for(r = 0; r < rows; r++){
       for(i = 0; i < chunks[r].length; i++){
         if(chunks[r][i].id === id) return ZONES[zone].name + " · 第" + (r + 1) + "层";
@@ -1645,7 +1742,28 @@
   }
 
   /* ---------- 添加 ---------- */
-  var addState = { zone: "fridge", emoji: "🥬", presetName: "", presetUnit: "颗", shelfTouched: false };
+  var addState = { zone: "fridge", emoji: "🥬", presetName: "", presetUnit: "颗", shelfTouched: false, row: 0 };
+
+  function buildRowChips(){
+    var rows = ZONES[addState.zone].rows || 1;
+    var box = $("#rowChips"), label = $("#rowField");
+    if(rows <= 1){
+      box.innerHTML = "";
+      box.style.display = "none";
+      label.style.display = "none";
+      addState.row = 0;
+      return;
+    }
+    box.style.display = "";
+    label.style.display = "";
+    var html = '<button type="button" data-row="0" class="' + (addState.row ? "" : "on") + '">自动</button>';
+    var i;
+    for(i = 1; i <= rows; i++){
+      html += '<button type="button" data-row="' + i + '" class="' + (addState.row === i ? "on" : "") +
+        '">第' + i + '层</button>';
+    }
+    box.innerHTML = html;
+  }
 
   function buildAddUI(){
     var sel = $("#addUnit");
@@ -1693,6 +1811,8 @@
     $("#addDate").value = ymd();
     $("#addDate").max = ymd();
     $("#addShelf").value = String(DEFAULT_SHELF[addState.zone] || 7);
+    addState.row = 0;
+    buildRowChips();
     updateAddExpHint();
     $$("#presetGrid button").forEach(function(b){ b.classList.remove("on"); });
     $("#maskAdd").classList.add("show");
@@ -1715,20 +1835,25 @@
     closeMask("add");
     addItem({
       emoji: addState.emoji || "🥡", name: name, unit: unit, qty: qty,
-      zone: addState.zone, added: added, shelf: shelf, exp: exp
+      zone: addState.zone, added: added, shelf: shelf, exp: exp,
+      row: addState.row || 0
     });
   }
 
   // 统一写入入口（表单 / 语音共用）
   function addItem(o){
     var snapshot = JSON.stringify(data);
-    data[o.zone].push({
+    var rec = {
       id: newId(), emoji: o.emoji || "🥡", name: o.name, unit: o.unit,
       qty: o.qty, init: o.qty,
       addedAt: dateOf(o.added).getTime(), added: o.added, shelf: o.shelf, exp: o.exp
-    });
+    };
+    var r = parseInt(o.row, 10);
+    if(isFinite(r) && r >= 1 && r <= ZONES[o.zone].rows) rec.row = r;
+    data[o.zone].push(rec);
     render();
-    toast("「" + o.name + "」已放进" + ZONES[o.zone].name +
+    var pos = rec.row ? " · 第" + rec.row + "层" : "";
+    toast("「" + o.name + "」已放进" + ZONES[o.zone].name + pos +
       (o.exp ? "，" + o.exp.slice(5) + " 到期" : "，长期保存"), true, snapshot);
 
     // 自动打开那一层，让用户看到刚放的东西
@@ -2092,7 +2217,8 @@
       '<span class="p-emoji">' + p.emoji + '</span>' +
       '<div class="p-main">' +
         '<div class="p-name">' + esc(p.name) + '<b>' + esc(fmt(p.qty) + p.unit) + '</b></div>' +
-        '<div class="p-meta">' + esc(ZONES[p.zone].name) + ' · ' + esc(shelfTxt) +
+        '<div class="p-meta">' + esc(ZONES[p.zone].name) +
+          (p.row ? ' · 第' + p.row + '层' : '') + ' · ' + esc(shelfTxt) +
           ' · 存入 ' + esc(p.added.slice(5)) +
           (p.matched ? "" : " · 词库里没有，图标先用 🥡") + '</div>' +
       '</div></div>';
@@ -2191,8 +2317,18 @@
       if(!addState.shelfTouched){
         $("#addShelf").value = String(DEFAULT_SHELF[addState.zone] || 7);
       }
+      addState.row = 0;          // 换层后层号重置，避免超范围
+      buildRowChips();
       updateAddExpHint();
     });
+  });
+
+  // 第几层
+  document.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest("#rowChips button");
+    if(!b) return;
+    addState.row = parseInt(b.dataset.row, 10) || 0;
+    $$("#rowChips button").forEach(function(x){ x.classList.toggle("on", x === b); });
   });
   $("#addShelf").addEventListener("change", function(){
     addState.shelfTouched = true;
