@@ -635,6 +635,30 @@
   .heard.live{border-color:#ffc4b8;background:#fff6f4}
   .v-or{display:flex;align-items:center;gap:10px;margin:16px 0 10px;font-size:11px;color:#93a3b3}
   .v-or::before,.v-or::after{content:"";flex:1;height:1px;background:rgba(24,45,66,.1)}
+
+  /* 麦克风被拦住的引导卡 */
+  .mic-help{
+    margin:12px 0 2px;border:1px solid #ffd8cc;border-radius:14px;
+    background:linear-gradient(180deg,#fff9f7,#fff3ee);padding:12px 13px 11px;
+    animation:popIn .24s ease both;
+  }
+  .mh-head{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:#c2410c}
+  .mh-who{
+    margin-left:auto;font-size:10px;font-weight:600;color:#b45309;
+    background:#ffe9df;border-radius:999px;padding:2px 8px;
+  }
+  .mh-steps{margin:9px 0 0;padding-left:17px;font-size:12px;color:#5c4a41;line-height:1.85}
+  .mh-steps li::marker{color:#f08a5d;font-weight:700}
+  .mh-steps b{color:#a63d11}
+  .mh-tip{margin-top:9px;font-size:11px;color:#8a7468;line-height:1.6;word-break:break-word}
+  .mh-tip b{word-break:break-all;color:#a63d11}
+  .mh-btns{display:flex;gap:8px;margin-top:11px}
+  .mh-btns button{
+    flex:1;border-radius:10px;padding:9px 6px;font:inherit;font-size:12px;cursor:pointer;
+    border:1px solid #f4c4b0;background:#fff;color:#a94a22;transition:.15s;
+  }
+  .mh-btns button.pri{background:#ef6c3f;border-color:#ef6c3f;color:#fff;font-weight:600}
+  .mh-btns button:active{transform:translateY(1px)}
   .parsed{
     margin-top:14px;border-radius:14px;border:1px solid #cfe0ff;background:#f7fbff;
     padding:12px 13px;display:flex;align-items:center;gap:11px;
@@ -910,6 +934,16 @@
     <div class="v-mic-wrap" id="vMicWrap">
       <button class="mic-btn" id="micBtn">🎤</button>
       <div class="mic-hint" id="micHint">点一下开始说，说完会自动停</div>
+    </div>
+
+    <div class="mic-help" id="micHelp" hidden>
+      <div class="mh-head"><span>🔒</span><span id="mhTitle">浏览器把麦克风拦住了</span><span class="mh-who" id="mhWho"></span></div>
+      <ol class="mh-steps" id="mhSteps"></ol>
+      <div class="mh-tip" id="mhTip"></div>
+      <div class="mh-btns">
+        <button class="pri" id="mhRetry">我已允许，重试</button>
+        <button id="mhType">直接打字</button>
+      </div>
     </div>
 
     <div class="heard empty" id="heard">点麦克风说话，或在下面直接打字</div>
@@ -1705,7 +1739,200 @@
 
   /* ---------- 语音添加 ---------- */
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-  var voice = { text: "", parsed: null, listening: false, rec: null, errMsg: "" };
+  var voice = { text: "", parsed: null, listening: false, rec: null, errMsg: "", copyMode: false };
+
+  /* ---------- 麦克风权限引导 ---------- */
+  var UA = navigator.userAgent || "";
+
+  function envInfo(){
+    var ios = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var android = /Android/.test(UA);
+    if(/MicroMessenger/i.test(UA)) return { key: "wx", label: "微信内打开" };
+    if(ios)     return { key: "ios",     label: /CriOS/.test(UA) ? "iPhone Chrome" : "iPhone Safari" };
+    if(android) return { key: "android", label: /Firefox/.test(UA) ? "安卓 Firefox" : "安卓浏览器" };
+    if(/Edg\//.test(UA))     return { key: "edge",    label: "电脑 Edge" };
+    if(/Firefox\//.test(UA)) return { key: "firefox", label: "电脑 Firefox" };
+    if(/Chrome\//.test(UA))  return { key: "chrome",  label: "电脑 Chrome" };
+    if(/Safari\//.test(UA))  return { key: "safari",  label: "电脑 Safari" };
+    return { key: "other", label: "当前浏览器" };
+  }
+
+  var MIC_STEPS = {
+    ios: [
+      "打开手机<b>设置</b> → 往下找到 <b>Safari 浏览器</b> → <b>麦克风</b> → 选「<b>允许</b>」或「询问」",
+      "回到这个网页，<b>下拉刷新一次</b>",
+      "再点麦克风，弹窗出来时点 <b>允许</b>"
+    ],
+    android: [
+      "点地址栏最左边的 <b>🔒 / ⓘ</b> 图标 → <b>权限</b>（或「网站设置」）",
+      "把 <b>麦克风</b> 改成 <b>允许</b>",
+      "<b>刷新页面</b>，再点麦克风"
+    ],
+    chrome: [
+      "点地址栏最左边的 <b>🔒 / 滑块</b> 图标",
+      "点 <b>网站设置</b> → 找到 <b>麦克风</b> → 改成 <b>允许</b>",
+      "<b>刷新页面</b>（F5），再点麦克风"
+    ],
+    edge: [
+      "点地址栏最左边的 <b>🔒 锁</b> 图标",
+      "点 <b>此网站的权限</b> → <b>麦克风</b> → 选 <b>允许</b>",
+      "<b>刷新页面</b>（F5），再点麦克风"
+    ],
+    firefox: [
+      "点地址栏左边的 <b>🔒 锁</b> 图标 → <b>清除此网站的权限</b>",
+      "<b>刷新页面</b>，再点麦克风",
+      "这次弹窗出现时点 <b>允许</b>（别点「以后不再询问」）"
+    ],
+    safari: [
+      "菜单栏 <b>Safari 浏览器</b> → <b>此网站的设置</b>（或「偏好设置 → 网站 → 麦克风」）",
+      "把 <b>麦克风</b> 改成 <b>允许</b>",
+      "<b>刷新页面</b>，再点麦克风"
+    ],
+    wx: [
+      "微信内置浏览器不给网页麦克风权限，这里开不了",
+      "点右上角 <b>···</b> → <b>在浏览器打开</b>",
+      "在手机浏览器里再点麦克风，<b>允许</b> 一次就好"
+    ],
+    other: [
+      "在浏览器的 <b>网站设置 / 站点权限</b> 里，把本站的 <b>麦克风</b> 改成<b>允许</b>",
+      "<b>刷新页面</b>，再点麦克风"
+    ]
+  };
+
+  function isSecureEnough(){
+    return location.protocol === "https:" ||
+           location.hostname === "localhost" ||
+           location.hostname === "127.0.0.1";
+  }
+
+  function showMicHelp(kind){
+    var env = envInfo();
+    var box = $("#micHelp");
+    if(!box) return;
+    var title = "浏览器把麦克风拦住了", who = env.label, steps = MIC_STEPS[env.key] || MIC_STEPS.other, tip = "";
+
+    if(kind === "insecure"){
+      title = "本地文件打不开麦克风";
+      who = "file:// 打开";
+      steps = [
+        "你现在是直接双击打开文件（地址以 <b>file://</b> 开头），浏览器禁止这种页面用麦克风",
+        "改成打开线上地址 <b>xdf6616.github.io/fridge</b>，或在电脑上起个本地服务",
+        "等不及就直接在下面 <b>打字</b>，效果一模一样"
+      ];
+    }else if(kind === "nodevice"){
+      title = "没找到麦克风";
+      who = env.label;
+      steps = ["确认电脑/手机有麦克风，且没被耳机占用", "检查系统声音设置里麦克风是否被禁用", "也可以直接在下面 <b>打字</b>"];
+    }else if(kind === "busy"){
+      title = "麦克风被别的程序占着";
+      who = env.label;
+      steps = ["关掉正在通话/录音的软件（微信语音、腾讯会议、录音机等）", "再点一次麦克风", "或直接在下面 <b>打字</b>"];
+    }else if(kind === "network"){
+      title = "语音服务连不上";
+      who = env.label;
+      steps = [
+        "浏览器自带的语音识别要连服务器，国内网络经常连不上（安卓 Chrome 尤其明显）",
+        "换成 <b>iPhone Safari</b> 或电脑 Chrome 通常可以",
+        "最省事：直接在下面 <b>打字</b>，识别规则完全一样"
+      ];
+      tip = "这个不是权限问题，允许麦克风也没用。";
+    }else if(env.key === "wx"){
+      title = "微信里开不了网页麦克风";
+      who = "微信内置浏览器";
+      steps = [
+        "微信只给自己的语音消息开麦克风，<b>不给网页</b>，不是你权限没开、也不是手机坏了",
+        "照样能说：点下面<b>输入框</b> → 键盘上的 <b>🎤</b> → 说完点「转文字」，字自动填进来并识别",
+        "想直接用麦克风说话：点右上角 <b>···</b> → <b>在浏览器打开</b>，在那里允许一次就好"
+      ];
+      tip = "在浏览器打开后可以「添加到主屏幕」，以后点图标直接进。" +
+        "<br>页面地址（长按可复制）：<b>" + shareUrl() + "</b>";
+    }else{
+      if(env.key === "ios") tip = "改完设置后刷新页面，权限才会重新询问。";
+      else tip = "如果设置里已经改成「允许」还是不行，刷新页面再点一次。";
+    }
+
+    $("#mhTitle").textContent = title;
+    $("#mhWho").textContent = who;
+    $("#mhWho").style.display = who ? "" : "none";
+    $("#mhSteps").innerHTML = steps.map(function(s){ return "<li>" + s + "</li>"; }).join("");
+    $("#mhTip").innerHTML = tip;
+    $("#mhTip").style.display = tip ? "" : "none";
+
+    // 微信里无法授权，“重试”没意义 → 换成“复制网址”
+    var retry = $("#mhRetry");
+    voice.copyMode = (env.key === "wx" && kind !== "network");
+    if(voice.copyMode){
+      retry.textContent = "复制网址，去浏览器打开";
+      retry.style.display = "";
+    }else{
+      retry.textContent = "我已允许，重试";
+      retry.style.display = (kind === "network" || kind === "insecure" || kind === "nodevice") ? "none" : "";
+    }
+    $("#mhType").textContent = "直接打字";
+    box.hidden = false;
+  }
+
+  var FALLBACK_URL = "xdf6616.github.io/fridge";
+
+  function shareUrl(){
+    if(location.protocol === "file:") return FALLBACK_URL;
+    return (location.host + location.pathname).replace(/\/$/, "");
+  }
+
+  function copyPageUrl(){
+    var url = shareUrl();
+    var ok = false;
+    try{
+      var ta = document.createElement("textarea");
+      ta.value = url;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, url.length);
+      ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+    }catch(e){ ok = false; }
+
+    if(ok){
+      toast("网址已复制，粘到浏览器地址栏打开", true);
+      return;
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(function(){
+        toast("网址已复制，粘到浏览器地址栏打开", true);
+      }, function(){
+        toast("复制不了，长按下面的网址手动复制", false);
+        $("#mhTip").innerHTML = '这个地址长按可复制：<b>' + url + '</b>';
+        $("#mhTip").style.display = "";
+      });
+      return;
+    }
+    toast("复制不了，长按卡片里的网址手动复制", false);
+    $("#mhTip").innerHTML = '这个地址长按可复制：<b>' + url + '</b>';
+    $("#mhTip").style.display = "";
+  }
+
+  function hideMicHelp(){
+    var box = $("#micHelp");
+    if(box) box.hidden = true;
+  }
+
+  // 先用 getUserMedia 主动要权限，能准确区分「被拒 / 没设备 / 被占用」
+  function ensureMic(){
+    return new Promise(function(resolve){
+      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+        resolve({ ok: true });   // 老浏览器交给语音接口自己弹
+        return;
+      }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+        // 先留着不立刻关，等语音识别真正启动后再释放，否则部分浏览器会报 audio-capture
+        resolve({ ok: true, stream: stream });
+      }).catch(function(err){
+        resolve({ ok: false, err: (err && err.name) || "NotAllowedError" });
+      });
+    });
+  }
 
   function openVoice(){
     voice.text = "";
@@ -1719,15 +1946,26 @@
     $("#heard").textContent = "点麦克风说话，或在下面直接打字";
     $("#micBtn").classList.remove("is-live");
     $("#micHint").textContent = "点一下开始说，说完会自动停";
+    hideMicHelp();
 
-    if(!SR){
+    var env = envInfo();
+    if(env.key === "wx" && isSecureEnough()){
+      // 微信内置浏览器不给网页麦克风，直接告诉两条可行路径
+      $("#vMicWrap").style.display = "none";
+      $("#vOr").textContent = "微信里用键盘语音，或去浏览器打开";
+      $("#heard").textContent = "点下面输入框，用键盘上的 🎤 说话";
+      setTimeout(function(){ showMicHelp("denied"); }, 240);
+    }else if(!SR){
       $("#vMicWrap").style.display = "none";
       $("#vOr").textContent = "这个浏览器不支持语音，直接用下面打字";
+    }else if(!isSecureEnough()){
+      $("#vMicWrap").style.display = "";
+      $("#micHint").textContent = "本地文件用不了麦克风（点一下看说明）";
     }else{
       $("#vMicWrap").style.display = "";
     }
     $("#maskVoice").classList.add("show");
-    setTimeout(function(){ if(!SR) $("#voiceText").focus(); }, 280);
+    setTimeout(function(){ if(!SR && env.key !== "wx") $("#voiceText").focus(); }, 280);
   }
 
   function setLive(on){
@@ -1762,18 +2000,30 @@
     };
     r.onerror = function(ev){
       var map = {
-        "not-allowed": "麦克风被拦了，点地址栏的锁允许后重试，或直接打字",
-        "service-not-allowed": "麦克风被拦了，允许后重试，或直接打字",
-        "network": "语音服务连不上（国内 Chrome 常见），直接用下面打字",
+        "not-allowed": "麦克风被拦了，按下面的步骤开启",
+        "service-not-allowed": "麦克风被拦了，按下面的步骤开启",
+        "network": "语音服务连不上，直接打字吧",
         "no-speech": "没听到声音，再点一次试试",
         "audio-capture": "没找到麦克风设备",
         "aborted": "已停下"
       };
       voice.errMsg = map[ev.error] || ("没识别成功（" + ev.error + "），试试打字");
       setLive(false);
+      if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+        showMicHelp("denied");
+      }else if(ev.error === "network"){
+        showMicHelp("network");
+      }else if(ev.error === "audio-capture"){
+        showMicHelp("nodevice");
+      }
     };
     r.onend = function(){ setLive(false); };
     voice.rec = r;
+  }
+
+  function releaseMic(stream){
+    if(!stream) return;
+    try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
   }
 
   function startVoice(){
@@ -1781,18 +2031,41 @@
       $("#micHint").textContent = "这个浏览器不支持语音，用下面打字吧";
       return;
     }
-    if(!voice.rec) initRec();
     if(voice.listening){
       try{ voice.rec.stop(); }catch(e){}
       return;
     }
-    try{
-      voice.rec.start();
-      setLive(true);
-    }catch(e){
-      voice.errMsg = "麦克风启动失败，检查一下浏览器权限";
-      setLive(false);
+    if(!isSecureEnough()){
+      showMicHelp("insecure");
+      $("#micHint").textContent = "本地文件不能用麦克风";
+      return;
     }
+
+    hideMicHelp();
+    $("#micHint").textContent = "正在向浏览器申请麦克风…";
+
+    ensureMic().then(function(res){
+      if(!res.ok){
+        var e = res.err, kind = "denied";
+        if(/NotAllowed|Permission|Security/.test(e)) kind = "denied";
+        else if(/NotFound|DevicesNotFound/.test(e)) kind = "nodevice";
+        else if(/NotReadable|TrackStart|Abort/.test(e)) kind = "busy";
+        $("#micHint").textContent = "麦克风没有打开";
+        showMicHelp(kind);
+        return;
+      }
+      hideMicHelp();
+      if(!voice.rec) initRec();
+      try{
+        voice.rec.start();
+        setLive(true);
+      }catch(ex){
+        if(ex && ex.name === "InvalidStateError") return;   // 已经在听了
+        $("#micHint").textContent = "麦克风启动失败";
+        showMicHelp("denied");
+      }
+      setTimeout(function(){ releaseMic(res.stream); }, 900);
+    });
   }
 
   function runParse(txt){
@@ -1931,6 +2204,17 @@
   // 语音添加
   $("#btnVoice").addEventListener("click", openVoice);
   $("#micBtn").addEventListener("click", startVoice);
+  $("#mhRetry").addEventListener("click", function(){
+    if(voice.copyMode){ copyPageUrl(); return; }
+    hideMicHelp();
+    startVoice();
+  });
+  $("#mhType").addEventListener("click", function(){
+    hideMicHelp();
+    $("#voiceText").focus();
+    $("#voiceText").scrollIntoView({ block: "center", behavior: "smooth" });
+    $("#micHint").textContent = "在下面的输入框打字，效果一样";
+  });
   $("#voiceText").addEventListener("input", function(){ runParse(this.value); });
   $("#voiceConfirm").addEventListener("click", doVoiceAdd);
   $("#voiceReset").addEventListener("click", function(){
