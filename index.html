@@ -1781,6 +1781,8 @@
     var map = { add: "#maskAdd", use: "#maskUse", exp: "#maskExp", voice: "#maskVoice" };
     var el = $(map[id] || "#maskUse");
     if(el) el.classList.remove("show");
+    // 关掉语音弹窗就释放麦克风；授权本身已被浏览器记住，下次打开不会再问
+    if(id === "voice") releaseMicAll();
   }
 
   function doUse(){
@@ -2071,8 +2073,14 @@
       tip = "在浏览器打开后可以「添加到主屏幕」，以后点图标直接进。" +
         "<br>页面地址（长按可复制）：<b>" + shareUrl() + "</b>";
     }else{
-      if(env.key === "ios") tip = "改完设置后刷新页面，权限才会重新询问。";
-      else tip = "如果设置里已经改成「允许」还是不行，刷新页面再点一次。";
+      if(env.key === "ios"){
+        tip = '弹窗里请选「<b>允许</b>」，<b>不要选「仅限这一次」</b>——选后者每次都重新问。' +
+          '<br>如果你是从<b>主屏幕图标</b>打开的：苹果系统不给独立窗口记住麦克风授权，每次启动都会问一次，' +
+          '这是系统限制，网页绕不过去；改用 <b>Safari</b> 打开并允许一次，以后就不再问了。';
+      }else{
+        tip = '弹窗里请选「<b>允许</b>」，别选「<b>仅限这一次</b>」/「<b>本次访问</b>」，' +
+          '否则浏览器不会记住，下次还会再问。<br>如果设置里已经是「允许」还是反复问，刷新页面再点一次。';
+      }
     }
 
     $("#mhTitle").textContent = title;
@@ -2142,18 +2150,62 @@
     if(box) box.hidden = true;
   }
 
-  // 先用 getUserMedia 主动要权限，能准确区分「被拒 / 没设备 / 被占用」
+  /* ---------- 麦克风授权：只申请一次，之后复用，不再重复弹窗 ---------- */
+  var MIC = { state: "unknown", stream: null, asked: false };
+
+  function micLive(){
+    try{
+      var tr = (MIC.stream && MIC.stream.getAudioTracks) ? MIC.stream.getAudioTracks() : [];
+      for(var i = 0; i < tr.length; i++) if(tr[i].readyState === "live") return true;
+    }catch(e){}
+    return false;
+  }
+
+  // 查询浏览器里本站的麦克风授权状态；iOS Safari 不支持会抛错 → unknown
+  function queryMicPerm(){
+    if(!(navigator.permissions && navigator.permissions.query)) return Promise.resolve("unknown");
+    try{
+      return Promise.resolve(navigator.permissions.query({ name: "microphone" }))
+        .then(function(s){ return s.state; })
+        .catch(function(){ return "unknown"; });
+    }catch(e){ return Promise.resolve("unknown"); }
+  }
+
+  function releaseMic(stream){
+    if(!stream) return;
+    try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+  }
+
+  function releaseMicAll(){
+    if(MIC.stream) releaseMic(MIC.stream);
+    MIC.stream = null;
+  }
+
+  // 关键：已授权就绝不再调 getUserMedia（那正是每次弹窗的来源）
   function ensureMic(){
     return new Promise(function(resolve){
       if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-        resolve({ ok: true });   // 老浏览器交给语音接口自己弹
+        resolve({ ok: true, legacy: true });   // 老浏览器交给语音接口自己弹
         return;
       }
-      navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
-        // 先留着不立刻关，等语音识别真正启动后再释放，否则部分浏览器会报 audio-capture
-        resolve({ ok: true, stream: stream });
-      }).catch(function(err){
-        resolve({ ok: false, err: (err && err.name) || "NotAllowedError" });
+      if(micLive()){ resolve({ ok: true }); return; }   // 本页已有一条活的流，直接复用
+      queryMicPerm().then(function(state){
+        MIC.state = state;
+        if(state === "denied"){ resolve({ ok: false, err: "NotAllowedError" }); return; }
+        if(state === "granted" || MIC.asked){
+          resolve({ ok: true, granted: true });   // 允许过 → 跳过申请，语音接口直接用
+          return;
+        }
+        MIC.asked = true;
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+          // 流留着不关：整个语音弹窗期间共用这一条，重复点麦克风也不会再问
+          MIC.stream = stream;
+          MIC.state = "granted";
+          resolve({ ok: true, first: true });
+        }).catch(function(err){
+          MIC.asked = false;
+          resolve({ ok: false, err: (err && err.name) || "NotAllowedError" });
+        });
       });
     });
   }
@@ -2187,6 +2239,14 @@
       $("#micHint").textContent = "本地文件用不了麦克风（点一下看说明）";
     }else{
       $("#vMicWrap").style.display = "";
+      // 之前允许过 → 直接说，不再弹权限
+      queryMicPerm().then(function(st){
+        MIC.state = st;
+        if(voice.listening) return;
+        if(st === "granted" || micLive()){
+          $("#micHint").textContent = "麦克风已允许，点 🎤 直接说（不会再弹权限）";
+        }
+      });
     }
     $("#maskVoice").classList.add("show");
     setTimeout(function(){ if(!SR && env.key !== "wx") $("#voiceText").focus(); }, 280);
@@ -2234,6 +2294,8 @@
       voice.errMsg = map[ev.error] || ("没识别成功（" + ev.error + "），试试打字");
       setLive(false);
       if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+        // 只有「确实没授权」才允许下次重新申请；已授权时不要重置，否则又会弹窗
+        if(MIC.state !== "granted") { MIC.asked = false; MIC.state = "denied"; }
         showMicHelp("denied");
       }else if(ev.error === "network"){
         showMicHelp("network");
@@ -2243,11 +2305,6 @@
     };
     r.onend = function(){ setLive(false); };
     voice.rec = r;
-  }
-
-  function releaseMic(stream){
-    if(!stream) return;
-    try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
   }
 
   function startVoice(){
@@ -2266,7 +2323,9 @@
     }
 
     hideMicHelp();
-    $("#micHint").textContent = "正在向浏览器申请麦克风…";
+    $("#micHint").textContent = (MIC.state === "granted" || micLive())
+      ? "麦克风已允许，正在启动…"
+      : "正在向浏览器申请麦克风…";
 
     ensureMic().then(function(res){
       if(!res.ok){
@@ -2274,6 +2333,7 @@
         if(/NotAllowed|Permission|Security/.test(e)) kind = "denied";
         else if(/NotFound|DevicesNotFound/.test(e)) kind = "nodevice";
         else if(/NotReadable|TrackStart|Abort/.test(e)) kind = "busy";
+        MIC.state = (kind === "denied") ? "denied" : MIC.state;
         $("#micHint").textContent = "麦克风没有打开";
         showMicHelp(kind);
         return;
@@ -2288,7 +2348,6 @@
         $("#micHint").textContent = "麦克风启动失败";
         showMicHelp("denied");
       }
-      setTimeout(function(){ releaseMic(res.stream); }, 900);
     });
   }
 
@@ -2442,6 +2501,7 @@
   // 语音添加
   $("#btnVoice").addEventListener("click", openVoice);
   $("#micBtn").addEventListener("click", startVoice);
+  window.addEventListener("pagehide", function(){ releaseMicAll(); });
   $("#mhRetry").addEventListener("click", function(){
     if(voice.copyMode){ copyPageUrl(); return; }
     hideMicHelp();
