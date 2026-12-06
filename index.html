@@ -54,6 +54,7 @@
   .brand h1{margin:0;font-size:19px;letter-spacing:.5px}
   .brand p{margin:2px 0 0;font-size:11.5px;color:var(--muted);letter-spacing:.3px}
   .stats{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .actions{display:flex;gap:10px;margin-left:auto}
   .stat{
     display:flex;align-items:baseline;gap:5px;padding:8px 13px;border-radius:12px;
     background:rgba(255,255,255,.78);border:1px solid var(--line);
@@ -80,6 +81,15 @@
     transition:transform .18s, box-shadow .18s;
   }
   .btn-add:active{transform:translateY(1px) scale(.99)}
+  .btn-voice{
+    border:1px solid #cddffa;cursor:pointer;font:inherit;font-size:13px;font-weight:600;
+    color:#2258b8;padding:10px 14px;border-radius:12px;background:#eef5ff;
+    display:inline-flex;align-items:center;gap:6px;transition:.16s;
+    box-shadow:0 8px 16px -14px rgba(42,99,216,.9);
+  }
+  .btn-voice:hover{background:#e3eeff;border-color:#a9c9f7}
+  .btn-voice:active{transform:translateY(1px)}
+  .btn-voice .v-ico{font-size:14px;line-height:1}
 
   /* ---------- 舞台 ---------- */
   .stage{display:flex;flex-direction:column;align-items:center;padding:6px 16px 0}
@@ -595,6 +605,48 @@
   .exp-hint.soon b{color:#c2410c}
   .exp-hint.over{background:#fff0ee;border-color:#ffc4b8;color:#9a3223}
   .exp-hint.over b{color:#b3261e}
+
+  /* ---------- 语音添加 ---------- */
+  .v-mic-wrap{display:flex;flex-direction:column;align-items:center;gap:9px;margin:18px 0 4px}
+  .mic-btn{
+    position:relative;width:88px;height:88px;border-radius:50%;border:0;cursor:pointer;
+    background:linear-gradient(160deg,#4e91ff,#2560d8);color:#fff;font-size:33px;
+    display:grid;place-items:center;
+    box-shadow:0 18px 30px -16px rgba(37,96,216,.95),inset 0 1px 0 rgba(255,255,255,.4);
+    transition:transform .18s, background .2s, box-shadow .2s;
+  }
+  .mic-btn:active{transform:scale(.96)}
+  .mic-btn.is-live{
+    background:linear-gradient(160deg,#ff7a5a,#e0311c);
+    box-shadow:0 18px 34px -14px rgba(224,49,28,.9),inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .mic-btn.is-live::after{
+    content:"";position:absolute;inset:-9px;border-radius:50%;border:3px solid rgba(224,49,28,.45);
+    animation:micPulse 1.5s ease-out infinite;
+  }
+  @keyframes micPulse{0%{transform:scale(.94);opacity:.85}100%{transform:scale(1.2);opacity:0}}
+  .mic-hint{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.6;max-width:300px}
+  .heard{
+    margin-top:15px;padding:11px 13px;border-radius:12px;background:#f5f9fd;
+    border:1px dashed rgba(120,150,175,.4);font-size:13px;color:#33475b;line-height:1.6;
+    min-height:44px;word-break:break-word;
+  }
+  .heard.empty{color:#9aa9b8;font-size:12px}
+  .heard.live{border-color:#ffc4b8;background:#fff6f4}
+  .v-or{display:flex;align-items:center;gap:10px;margin:16px 0 10px;font-size:11px;color:#93a3b3}
+  .v-or::before,.v-or::after{content:"";flex:1;height:1px;background:rgba(24,45,66,.1)}
+  .parsed{
+    margin-top:14px;border-radius:14px;border:1px solid #cfe0ff;background:#f7fbff;
+    padding:12px 13px;display:flex;align-items:center;gap:11px;
+  }
+  .parsed .p-emoji{font-size:29px;line-height:1;flex:0 0 auto}
+  .parsed .p-main{flex:1;min-width:0}
+  .parsed .p-name{font-size:14px;font-weight:800;color:#1f3550;line-height:1.3}
+  .parsed .p-name b{color:#2a63d8;margin-left:7px;font-variant-numeric:tabular-nums}
+  .parsed .p-meta{font-size:11px;color:#6a7f95;margin-top:4px;line-height:1.5}
+  .parsed.bad{border-color:#f1c9c2;background:#fff7f5}
+  .parsed.bad .p-name{color:#a33a2a}
+  .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   .emoji-grid{
     display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;
     max-height:132px;overflow:auto;padding:4px 2px;
@@ -632,7 +684,8 @@
     .stat-btn{gap:4px}
     .exp-banner{width:100%;margin-bottom:12px}
     .exp-banner .eb-txt{font-size:11px}
-    .btn-add{margin-left:auto;padding:10px 14px;font-size:12.5px}
+    .actions{width:100%;margin-left:0;gap:8px}
+    .btn-voice,.btn-add{flex:1;justify-content:center;padding:10px 8px;font-size:12.5px;margin-left:0}
     .hint{font-size:11.5px;margin-bottom:14px}
     .item{width:70px}
     .item--sm{width:68px}
@@ -660,7 +713,10 @@
     <button class="stat stat-btn soon" id="statExpBtn" title="查看临期清单">
       <b id="statExp">0</b><span>临期</span>
     </button>
-    <button class="btn-add" id="btnAdd">＋ 放入食材</button>
+    <div class="actions">
+      <button class="btn-voice" id="btnVoice"><span class="v-ico">🎤</span>语音添加</button>
+      <button class="btn-add" id="btnAdd">＋ 放入食材</button>
+    </div>
   </div>
 </header>
 
@@ -839,6 +895,37 @@
   </div>
 </div>
 
+<!-- 语音添加 -->
+<div class="mask" id="maskVoice">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-emoji">🎤</div>
+      <div>
+        <h2>说一句就加进去</h2>
+        <p class="sheet-sub">「两个大白菜放冷藏室，保质期一周」</p>
+      </div>
+      <button class="x-btn" data-close="voice">✕</button>
+    </div>
+
+    <div class="v-mic-wrap" id="vMicWrap">
+      <button class="mic-btn" id="micBtn">🎤</button>
+      <div class="mic-hint" id="micHint">点一下开始说，说完会自动停</div>
+    </div>
+
+    <div class="heard empty" id="heard">点麦克风说话，或在下面直接打字</div>
+
+    <div class="v-or" id="vOr">或者直接打字，效果一样</div>
+    <input class="input" id="voiceText" placeholder="例如：两斤猪肉放冷冻，保质期3个月">
+
+    <div id="parseBox"></div>
+
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" id="voiceReset">重来</button>
+      <button class="btn btn-primary" id="voiceConfirm" disabled>放进去</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"><span id="toastText"></span><button id="toastUndo">撤销</button></div>
 
 <script>
@@ -856,7 +943,7 @@
   };
   var ZONE_KEYS = ["fridge","door","mid","freezer"];
 
-  var UNITS = ["颗","个","根","枚","盒","袋","瓶","把","条","块","串","支","头","kg","g","L","ml"];
+  var UNITS = ["颗","个","根","枚","盒","袋","瓶","把","条","块","串","支","头","只","片","罐","包","节","kg","g","L","ml"];
   var DECIMAL_UNITS = { kg:0.1, L:0.1, g:50, ml:50 };
 
   // 各层默认保质期（天）
@@ -903,6 +990,144 @@
     return { left: left, lvl: lvl, short: short, txt: txt };
   }
 
+  /* ===== 语音解析（纯函数，可独立测试） ===== */
+  var CN_DIGIT = { "零":0,"〇":0,"一":1,"二":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9 };
+  var QTY_UNITS = ["公斤","kg","毫升","ml","颗","个","根","枚","盒","袋","瓶","把","条","块","串",
+                   "支","头","只","片","罐","包","节","斤","两","克","g","升","L"];
+  var UNIT_ALIAS = { "公斤":"kg", "千克":"kg", "克":"g", "升":"L", "毫升":"ml", "斤":"斤", "两":"两" };
+
+  var ZONE_RULES = [
+    ["freezer", /冷冻室|冷冻|冰柜|速冻|下层|底下|最下面/],
+    ["mid",     /变温室|变温|软冷冻|微冻|中间层|中层/],
+    ["door",    /门架|门上|侧门/],
+    ["fridge",  /冷藏室|冷藏|保鲜|上层|上面/]
+  ];
+  var ZONE_ALL_RE = /冷冻室|冷冻|冰柜|速冻|下层|底下|最下面|变温室|变温|软冷冻|微冻|中间层|中层|门架|门上|侧门|冷藏室|冷藏|保鲜|上层|上面/g;
+
+  var STOP_WORDS = ["帮我","帮忙","麻烦","添加","加上","加进","加入","放进","放入","放在","放到",
+    "放进去","塞进","冰箱里","冰箱","里面","记一下","我要","给我","再来","再来点","买回来",
+    "一些","一点","点儿","刚刚","开始",
+    "放","塞","扔","搁","倒","装","存","买","有","记","再","和","跟","还有",
+    "我","你","要","的","了","吧","呢","啊","嗯","哦","呀","一下","一个","个","现在","刚","新","点"];
+
+  function cnNum(s){
+    s = String(s || "").trim();
+    if(!s) return NaN;
+    if(/^[0-9]+(\.[0-9]+)?$/.test(s)) return parseFloat(s);
+    if(s === "半") return 0.5;
+    if(s.length === 1) return CN_DIGIT[s] !== undefined ? CN_DIGIT[s] : NaN;
+    var m = s.match(/^([一二三四五六七八九])?十([一二三四五六七八九])?$/);
+    if(m) return (m[1] ? CN_DIGIT[m[1]] : 1) * 10 + (m[2] ? CN_DIGIT[m[2]] : 0);
+    if(/^[一二三四五六七八九]{2,3}$/.test(s)) return CN_DIGIT[s[0]];
+    return NaN;
+  }
+
+  // 保质期：七天 / 一周 / 三个星期 / 两个月 / 半年 / 一年
+  function pickShelf(text){
+    if(/半年/.test(text)) return { days: 180, raw: "半年" };
+    var m = text.match(/([0-9]+|[一二三四五六七八九十两半]{1,3})\s*(个星期|个月|星期|周|天|日|月|年)/);
+    if(m){
+      var n = cnNum(m[1]), u = m[2], mult = 1;
+      if(/周|星期/.test(u)) mult = 7;
+      else if(/年/.test(u)) mult = 365;
+      else if(/月/.test(u)) mult = 30;
+      if(isFinite(n) && n > 0) return { days: Math.round(n * mult), raw: m[0] };
+    }
+    return null;
+  }
+
+  function pickQty(text){
+    var re = new RegExp("([0-9]+(?:\\.[0-9]+)?|[零〇一二三四五六七八九十两半]{1,3})\\s*(" +
+      QTY_UNITS.join("|") + ")");
+    var m = text.match(re);
+    if(m){
+      var n = cnNum(m[1]);
+      if(isFinite(n)) return { qty: n, unit: m[2], raw: m[0] };
+    }
+    var m2 = text.match(/([0-9]+|[一二三四五六七八九十两]{1,2})/);
+    if(m2){
+      var n2 = cnNum(m2[1]);
+      if(isFinite(n2) && n2 > 0 && n2 < 1000) return { qty: n2, unit: "", raw: m2[0] };
+    }
+    return null;
+  }
+
+  function pickAdded(text){
+    if(/大前天/.test(text)) return 3;
+    if(/前天/.test(text)) return 2;
+    if(/昨天|昨儿|昨晚/.test(text)) return 1;
+    return 0;
+  }
+
+  function cleanName(text){
+    var t = text.replace(/[0-9a-zA-Z]+/g, " ");
+    STOP_WORDS.forEach(function(w){ t = t.split(w).join(" "); });
+    t = t.replace(/[^\u4e00-\u9fa5]/g, " ").replace(/\s+/g, " ").trim();
+    var parts = t.split(" ").filter(function(x){ return x.length >= 2; });
+    return parts.length ? parts[parts.length - 1].slice(0, 8) : "";
+  }
+
+  function parseVoice(raw){
+    var text = String(raw || "").replace(/[，。、！？,.!?；;：:""''\n\r]/g, " ").trim();
+    if(!text) return { ok: false, reason: "还没听到内容，说一句或者打一句吧" };
+
+    var work = " " + text + " ";
+
+    var shelf = pickShelf(work);
+    if(shelf) work = work.replace(shelf.raw, " ");
+
+    var addedAgo = pickAdded(work);
+    work = work.replace(/大前天|前天|昨天|昨儿|昨晚/g, " ");
+
+    var zone = "fridge", i;
+    for(i = 0; i < ZONE_RULES.length; i++){
+      if(ZONE_RULES[i][1].test(work)){ zone = ZONE_RULES[i][0]; break; }
+    }
+    work = work.replace(ZONE_ALL_RE, " ");
+
+    var q = pickQty(work);
+    if(q) work = work.replace(q.raw, " ");
+
+    // 词库最长匹配（用原句，避免清理破坏名称）
+    var hit = null, hitLen = 0;
+    FOOD_DB.forEach(function(f){
+      var keys = [f[1]].concat(f[4] || []);
+      keys.forEach(function(k){
+        if(k && text.indexOf(k) >= 0 && k.length > hitLen){ hit = f; hitLen = k.length; }
+      });
+    });
+
+    var name = hit ? hit[1] : cleanName(work);
+    if(!name) return { ok: false, reason: "没认出是什么东西，换个说法试试（例：两斤猪肉放冷冻）" };
+
+    var emoji = hit ? hit[0] : "🥡";
+    var unit = hit ? hit[2] : "个";
+    var qty = q ? q.qty : 1;
+    var uRaw = q ? q.unit : "";
+
+    if(!isFinite(qty) || qty <= 0) qty = 1;
+
+    if(uRaw === "斤" || uRaw === "两"){
+      qty = uRaw === "斤" ? qty * 500 : qty * 50;
+      unit = "g";
+    }else if(uRaw){
+      unit = UNIT_ALIAS[uRaw] || uRaw;
+      // 说"两个大白菜"时用量词"个"，但词库有更贴切的单位（颗/条/把）就按词库来
+      if(uRaw === "个" && hit && ["g","ml","kg","L"].indexOf(hit[2]) < 0) unit = hit[2];
+    }
+    qty = Math.round(qty * 100) / 100;
+
+    var shelfDays = shelf ? shelf.days : (hit ? hit[3] : (DEFAULT_SHELF[zone] || 7));
+    var added = addDays(ymd(), -addedAgo);
+    var exp = shelfDays > 0 ? addDays(added, shelfDays) : null;
+
+    return {
+      ok: true, name: name, emoji: emoji, unit: unit, qty: qty,
+      zone: zone, shelf: shelfDays, added: added, exp: exp, matched: !!hit
+    };
+  }
+  /* ===== 语音解析结束 ===== */
+
   var PRESETS = [
     ["🥬","大白菜","颗"], ["🥚","鸡蛋","个"], ["🥛","牛奶","L"],  ["🍅","西红柿","个"],
     ["🥒","黄瓜","根"],   ["🥕","胡萝卜","根"], ["🧄","大蒜","头"], ["🥦","西兰花","颗"],
@@ -910,6 +1135,75 @@
     ["🍞","面包","袋"],   ["🧀","奶酪","块"],  ["🥩","猪肉","g"],  ["🍗","鸡肉","g"],
     ["🐟","鱼","条"],     ["🥟","水饺","袋"],  ["🍦","冰淇淋","支"], ["🥤","酸奶","盒"],
     ["🍺","啤酒","瓶"],   ["🥬","生菜","颗"],  ["🫑","青椒","个"], ["🧅","洋葱","个"]
+  ];
+
+  /* ---------- 语音词库：[图标, 名称, 默认单位, 默认保质天数, 别名] ---------- */
+  var FOOD_DB = [
+    // 蔬菜
+    ["🥬","大白菜","颗",7,["白菜","娃娃菜"]], ["🥬","小白菜","颗",5,[]],
+    ["🥬","生菜","颗",5,["球生菜"]], ["🥬","菠菜","把",4,[]],
+    ["🥬","油麦菜","把",4,[]], ["🥬","空心菜","把",3,[]],
+    ["🌿","韭菜","把",5,[]], ["🌿","香菜","把",5,["芫荽"]],
+    ["🌿","芹菜","把",7,["西芹"]], ["🥦","西兰花","颗",7,["绿花菜"]],
+    ["🥦","菜花","颗",7,["花菜","白花菜"]], ["🍅","西红柿","个",10,["番茄"]],
+    ["🥒","黄瓜","根",6,["青瓜"]], ["🥕","胡萝卜","根",20,["红萝卜"]],
+    ["🥕","白萝卜","根",20,[]], ["🥔","土豆","个",30,["马铃薯","洋芋"]],
+    ["🧅","洋葱","个",30,[]], ["🧄","大蒜","头",60,["蒜"]],
+    ["🫚","生姜","块",30,["姜","姜块"]], ["🌿","大葱","根",10,["葱","小葱"]],
+    ["🫑","青椒","个",10,["柿子椒"]], ["🌶","尖椒","个",10,["辣椒","小米椒"]],
+    ["🍆","茄子","个",7,[]], ["🫛","豆角","把",5,["长豆角"]],
+    ["🫛","四季豆","把",5,["芸豆"]], ["🍄","蘑菇","盒",5,["平菇"]],
+    ["🍄","香菇","盒",7,[]], ["🍄","金针菇","袋",7,[]],
+    ["🌽","玉米","根",7,["甜玉米","玉米棒"]], ["🎃","南瓜","个",30,[]],
+    ["🥒","冬瓜","块",14,[]], ["🥒","苦瓜","根",7,[]],
+    ["🪷","莲藕","节",14,["藕"]], ["🍠","山药","根",30,["铁棍山药"]],
+    ["🍠","红薯","个",30,["地瓜","番薯"]], ["🧊","豆腐","盒",4,["嫩豆腐","老豆腐"]],
+    ["🌱","豆芽","袋",3,["绿豆芽","黄豆芽"]], ["🍄","木耳","袋",30,["干木耳"]],
+    // 水果
+    ["🍎","苹果","个",20,["红富士"]], ["🍌","香蕉","把",5,[]],
+    ["🍊","橘子","个",14,["桔子"]], ["🍊","橙子","个",20,["脐橙"]],
+    ["🍊","柚子","个",30,[]], ["🍇","葡萄","串",7,["提子"]],
+    ["🍓","草莓","盒",3,[]], ["🫐","蓝莓","盒",7,[]],
+    ["🍉","西瓜","个",7,[]], ["🍐","梨","个",20,["雪梨"]],
+    ["🍑","桃子","个",7,["桃"]], ["🥝","猕猴桃","个",14,["奇异果"]],
+    ["🥭","芒果","个",7,[]], ["🍋","柠檬","个",20,[]],
+    ["🍒","樱桃","盒",5,["车厘子"]], ["🍍","菠萝","个",10,["凤梨"]],
+    ["🥑","牛油果","个",5,[]], ["🥥","椰子","个",14,[]],
+    ["🍈","哈密瓜","个",10,[]],
+    // 肉蛋
+    ["🥚","鸡蛋","个",30,["土鸡蛋"]], ["🥚","鸭蛋","个",30,[]],
+    ["🥩","猪肉","g",3,["五花肉","里脊","瘦肉","肉"]], ["🥩","牛肉","g",3,["牛腩","肥牛"]],
+    ["🍖","羊肉","g",3,["羊排","羊肉片"]], ["🍗","鸡肉","g",2,["鸡"]],
+    ["🍗","鸡胸肉","g",2,["鸡胸"]], ["🍗","鸡腿","个",2,["鸡大腿"]],
+    ["🍗","鸡翅","个",3,["鸡翅中","鸡翅根"]], ["🍖","排骨","g",3,["猪排骨"]],
+    ["🌭","香肠","根",20,["腊肠","火腿肠"]], ["🥓","火腿","袋",15,[]],
+    ["🥓","培根","袋",7,[]], ["🐟","鱼","条",2,["鲈鱼","鲫鱼","带鱼"]],
+    ["🦐","虾","袋",2,["基围虾","大虾","虾仁"]], ["🦀","螃蟹","只",2,["蟹","大闸蟹"]],
+    ["🍡","丸子","袋",30,["鱼丸","肉丸","牛肉丸"]],
+    // 乳品饮品
+    ["🥛","牛奶","L",7,["纯牛奶","鲜奶"]], ["🥤","酸奶","盒",14,["酸牛奶"]],
+    ["🧀","奶酪","块",60,["芝士"]], ["🧈","黄油","块",90,[]],
+    ["🥛","豆浆","袋",3,[]], ["🧃","果汁","瓶",15,["橙汁"]],
+    ["🥤","可乐","瓶",90,["汽水"]], ["🍺","啤酒","瓶",180,[]],
+    ["🍾","红酒","瓶",720,["葡萄酒"]], ["💧","矿泉水","瓶",365,["水"]],
+    // 主食速食
+    ["🍞","面包","袋",7,["吐司"]], ["🍞","馒头","袋",5,[]],
+    ["🥟","包子","袋",3,["速冻包子"]], ["🥟","饺子","袋",180,["水饺","三鲜水饺","速冻饺子"]],
+    ["🍡","汤圆","袋",180,["元宵"]], ["🍜","面条","袋",30,["挂面"]],
+    ["🍚","米饭","盒",2,["剩米饭"]], ["🍱","剩菜","盒",3,[]],
+    ["🍕","披萨","个",3,[]], ["🍔","汉堡","个",3,[]],
+    ["🥞","手抓饼","袋",90,["饼"]],
+    // 调料
+    ["🧂","酱油","瓶",365,["生抽","老抽"]], ["🧂","醋","瓶",365,["香醋","陈醋"]],
+    ["🧂","盐","袋",365,["食盐"]], ["🧂","糖","袋",365,["白糖","冰糖"]],
+    ["🫗","食用油","瓶",365,["油","花生油","菜籽油","橄榄油"]], ["🧂","蚝油","瓶",365,[]],
+    ["🥫","番茄酱","瓶",180,[]], ["🌶","辣酱","瓶",365,["辣椒酱","老干妈","豆瓣酱"]],
+    ["🥫","芝麻酱","瓶",180,[]], ["🍯","蜂蜜","瓶",365,[]],
+    ["🧴","料酒","瓶",365,[]],
+    // 冷冻零食
+    ["🍦","冰淇淋","支",180,["雪糕"]], ["🍦","冰棍","支",180,["冰棒"]],
+    ["🧊","冰块","袋",365,[]], ["🍫","巧克力","块",180,[]],
+    ["🥜","坚果","袋",90,["花生","瓜子","开心果","腰果"]], ["🍿","爆米花","袋",90,[]]
   ];
 
   /* ---------- 数据 ---------- */
@@ -1280,7 +1574,7 @@
   }
 
   function closeMask(id){
-    var map = { add: "#maskAdd", use: "#maskUse", exp: "#maskExp" };
+    var map = { add: "#maskAdd", use: "#maskUse", exp: "#maskExp", voice: "#maskVoice" };
     var el = $(map[id] || "#maskUse");
     if(el) el.classList.remove("show");
   }
@@ -1384,20 +1678,160 @@
     if(!dateOf(added)){ toast("存入日期不太对，选一个吧", false); return; }
 
     var exp = shelf > 0 ? addDays(added, shelf) : null;
-    var snapshot = JSON.stringify(data);
-    data[addState.zone].push({
-      id: newId(), emoji: addState.emoji || "🥡", name: name, unit: unit,
-      qty: qty, init: qty,
-      addedAt: dateOf(added).getTime(), added: added, shelf: shelf, exp: exp
-    });
     closeMask("add");
+    addItem({
+      emoji: addState.emoji || "🥡", name: name, unit: unit, qty: qty,
+      zone: addState.zone, added: added, shelf: shelf, exp: exp
+    });
+  }
+
+  // 统一写入入口（表单 / 语音共用）
+  function addItem(o){
+    var snapshot = JSON.stringify(data);
+    data[o.zone].push({
+      id: newId(), emoji: o.emoji || "🥡", name: o.name, unit: o.unit,
+      qty: o.qty, init: o.qty,
+      addedAt: dateOf(o.added).getTime(), added: o.added, shelf: o.shelf, exp: o.exp
+    });
     render();
-    toast("「" + name + "」已放进" + ZONES[addState.zone].name + (exp ? "，" + exp.slice(5) + " 到期" : "，长期保存"), true, snapshot);
+    toast("「" + o.name + "」已放进" + ZONES[o.zone].name +
+      (o.exp ? "，" + o.exp.slice(5) + " 到期" : "，长期保存"), true, snapshot);
 
     // 自动打开那一层，让用户看到刚放的东西
-    var bayKey = addState.zone === "door" ? "fridge" : addState.zone;
+    var bayKey = o.zone === "door" ? "fridge" : o.zone;
     var bay = $('.bay[data-bay="' + bayKey + '"]');
     if(bay && !bay.classList.contains("is-open")) toggleBay(bayKey);
+  }
+
+  /* ---------- 语音添加 ---------- */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var voice = { text: "", parsed: null, listening: false, rec: null, errMsg: "" };
+
+  function openVoice(){
+    voice.text = "";
+    voice.parsed = null;
+    voice.listening = false;
+    voice.errMsg = "";
+    $("#voiceText").value = "";
+    $("#parseBox").innerHTML = "";
+    $("#voiceConfirm").disabled = true;
+    $("#heard").className = "heard empty";
+    $("#heard").textContent = "点麦克风说话，或在下面直接打字";
+    $("#micBtn").classList.remove("is-live");
+    $("#micHint").textContent = "点一下开始说，说完会自动停";
+
+    if(!SR){
+      $("#vMicWrap").style.display = "none";
+      $("#vOr").textContent = "这个浏览器不支持语音，直接用下面打字";
+    }else{
+      $("#vMicWrap").style.display = "";
+    }
+    $("#maskVoice").classList.add("show");
+    setTimeout(function(){ if(!SR) $("#voiceText").focus(); }, 280);
+  }
+
+  function setLive(on){
+    voice.listening = on;
+    $("#micBtn").classList.toggle("is-live", on);
+    $("#heard").classList.toggle("live", on);
+    if(on){
+      voice.errMsg = "";
+      $("#micHint").textContent = "正在听，说完会自动停…";
+    }else{
+      $("#micHint").textContent = voice.errMsg || "点一下开始说，说完会自动停";
+    }
+  }
+
+  function initRec(){
+    var r = new SR();
+    r.lang = "zh-CN";
+    r.interimResults = true;
+    r.continuous = false;
+    r.maxAlternatives = 1;
+
+    r.onstart = function(){ setLive(true); };
+    r.onresult = function(ev){
+      var txt = "", i;
+      for(i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
+      txt = txt.trim();
+      voice.text = txt;
+      $("#heard").className = "heard";
+      $("#heard").textContent = txt || "…";
+      $("#voiceText").value = txt;
+      runParse(txt);
+    };
+    r.onerror = function(ev){
+      var map = {
+        "not-allowed": "麦克风被拦了，点地址栏的锁允许后重试，或直接打字",
+        "service-not-allowed": "麦克风被拦了，允许后重试，或直接打字",
+        "network": "语音服务连不上（国内 Chrome 常见），直接用下面打字",
+        "no-speech": "没听到声音，再点一次试试",
+        "audio-capture": "没找到麦克风设备",
+        "aborted": "已停下"
+      };
+      voice.errMsg = map[ev.error] || ("没识别成功（" + ev.error + "），试试打字");
+      setLive(false);
+    };
+    r.onend = function(){ setLive(false); };
+    voice.rec = r;
+  }
+
+  function startVoice(){
+    if(!SR){
+      $("#micHint").textContent = "这个浏览器不支持语音，用下面打字吧";
+      return;
+    }
+    if(!voice.rec) initRec();
+    if(voice.listening){
+      try{ voice.rec.stop(); }catch(e){}
+      return;
+    }
+    try{
+      voice.rec.start();
+      setLive(true);
+    }catch(e){
+      voice.errMsg = "麦克风启动失败，检查一下浏览器权限";
+      setLive(false);
+    }
+  }
+
+  function runParse(txt){
+    voice.parsed = parseVoice(txt);
+    renderParsed();
+  }
+
+  function renderParsed(){
+    var box = $("#parseBox"), p = voice.parsed;
+    if(!p){
+      box.innerHTML = "";
+      $("#voiceConfirm").disabled = true;
+      return;
+    }
+    if(!p.ok){
+      box.innerHTML = '<div class="parsed bad"><span class="p-emoji">🤔</span>' +
+        '<div class="p-main"><div class="p-name">没听明白</div>' +
+        '<div class="p-meta">' + esc(p.reason) + '</div></div></div>';
+      $("#voiceConfirm").disabled = true;
+      return;
+    }
+    var shelfTxt = p.shelf > 0 ? ("保质 " + p.shelf + " 天" + (p.exp ? " · " + p.exp.slice(5) + " 到期" : "")) : "长期保存";
+    box.innerHTML = '<div class="parsed">' +
+      '<span class="p-emoji">' + p.emoji + '</span>' +
+      '<div class="p-main">' +
+        '<div class="p-name">' + esc(p.name) + '<b>' + esc(fmt(p.qty) + p.unit) + '</b></div>' +
+        '<div class="p-meta">' + esc(ZONES[p.zone].name) + ' · ' + esc(shelfTxt) +
+          ' · 存入 ' + esc(p.added.slice(5)) +
+          (p.matched ? "" : " · 词库里没有，图标先用 🥡") + '</div>' +
+      '</div></div>';
+    $("#voiceConfirm").disabled = false;
+  }
+
+  function doVoiceAdd(){
+    var p = voice.parsed;
+    if(!p || !p.ok) return;
+    try{ if(voice.listening && voice.rec) voice.rec.stop(); }catch(e){}
+    closeMask("voice");
+    addItem(p);
   }
 
   /* ---------- Toast ---------- */
@@ -1493,6 +1927,24 @@
   });
   $("#addDate").addEventListener("change", updateAddExpHint);
   $("#statExpBtn").addEventListener("click", openExp);
+
+  // 语音添加
+  $("#btnVoice").addEventListener("click", openVoice);
+  $("#micBtn").addEventListener("click", startVoice);
+  $("#voiceText").addEventListener("input", function(){ runParse(this.value); });
+  $("#voiceConfirm").addEventListener("click", doVoiceAdd);
+  $("#voiceReset").addEventListener("click", function(){
+    voice.text = "";
+    voice.parsed = null;
+    voice.errMsg = "";
+    $("#voiceText").value = "";
+    $("#parseBox").innerHTML = "";
+    $("#voiceConfirm").disabled = true;
+    $("#heard").className = "heard empty";
+    $("#heard").textContent = "点麦克风说话，或在下面直接打字";
+    $("#micHint").textContent = "点一下开始说，说完会自动停";
+    $("#micBtn").classList.remove("is-live");
+  });
   $("#presetGrid").addEventListener("click", function(e){
     var b = e.target.closest("[data-preset]");
     if(!b) return;
@@ -1514,6 +1966,7 @@
     if(e.key === "Enter"){
       if($("#maskUse").classList.contains("show")) doUse();
       else if($("#maskAdd").classList.contains("show")) doAdd();
+      else if($("#maskVoice").classList.contains("show")) doVoiceAdd();
     }
   });
 
