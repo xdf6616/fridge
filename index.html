@@ -523,6 +523,22 @@
   .tag.over{color:#fff;background:#c0392b;border-color:#a5271b}
   .tag.cool{color:#1f56c4;background:#eef5ff;border-color:#cfe0ff}
 
+  /* 取用弹窗里的「换位置」 */
+  .move-box{margin:10px 0 2px}
+  .move-toggle{
+    width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:10px 12px;border-radius:12px;border:1px solid var(--line);
+    background:#f8fafd;color:#2b3d52;font-size:12.5px;font-family:inherit;cursor:pointer;
+  }
+  .move-toggle b{font-weight:700}
+  .move-toggle em{font-style:normal;color:#2a63d8;font-size:12px;white-space:nowrap}
+  .move-toggle.on{border-color:#2a63d8;background:#eef5ff;box-shadow:0 0 0 3px rgba(42,99,216,.08)}
+  .move-panel{display:none;margin-top:8px;padding:10px;border-radius:12px;background:#f8fafd;border:1px dashed #d6e2f2}
+  .move-panel.open{display:block}
+  .move-panel .zone-chips{margin-bottom:7px}
+  .move-panel .zone-chips:last-child{margin-bottom:0}
+  .move-tip{font-size:11px;color:var(--muted);margin:7px 2px 0}
+
   /* ---------- 临期清单 ---------- */
   .exp-list{display:flex;flex-direction:column;gap:8px;margin:14px 0 2px;max-height:46vh;overflow:auto}
   .exp-row{
@@ -774,7 +790,7 @@
     <div class="logo">❄</div>
     <div>
       <h1>我的冰箱</h1>
-      <p>Midea 美的 · BCD-247WTPZM · 247L · 泰坦银<span class="ver" id="appVer" title="页面版本，用来确认有没有加载到最新版">v6</span></p>
+      <p>Midea 美的 · BCD-247WTPZM · 247L · 泰坦银<span class="ver" id="appVer" title="页面版本，用来确认有没有加载到最新版">v7</span></p>
     </div>
   </div>
   <div class="stats">
@@ -885,6 +901,16 @@
       <span id="useBarTxt">2 / 3 颗</span>
     </div>
     <div class="meta-row" id="useMeta"></div>
+
+    <div class="move-box">
+      <button type="button" class="move-toggle" id="moveToggle">
+        <span>📍 <b id="moveNow">—</b></span><em id="moveHint">换位置</em>
+      </button>
+      <div class="move-panel" id="movePanel">
+        <div class="zone-chips" id="moveZoneChips"></div>
+        <div class="zone-chips row-chips" id="moveRowChips"></div>
+      </div>
+    </div>
 
     <div class="field-label">取用多少 <em id="useUnitHint">单位：颗</em></div>
     <div class="stepper">
@@ -1583,17 +1609,21 @@
       if(!d || !d.fridge) return seed();
       ZONE_KEYS.forEach(function(z){ if(!Array.isArray(d[z])) d[z] = []; });
 
+      // 版本号必须用「小于」判断：以前写成 d.v !== 2，v4 的数据每次打开都会重跑这条
+      // 迁移，于是冷藏室里的牛奶每次刷新都被搬去门架 —— 这就是「牛奶自己跑」的根因。
+      var ver = parseInt(d.v, 10) || 1;
+      var orig = ver;
+
       // v1 -> v2：新增门架层，把冷藏室里的牛奶挪到门架
-      if(d.v !== 2){
-        d.v = 2;
+      if(ver < 2){
         var mi = -1;
         d.fridge.forEach(function(x, i){ if(x.name === "牛奶" && mi < 0) mi = i; });
         if(mi >= 0) d.door.push(d.fridge.splice(mi, 1)[0]);
+        ver = 2;
       }
 
       // v2 -> v3：补上存入日期与保质期（老数据按所在层给默认天数）
-      if(d.v !== 3){
-        d.v = 3;
+      if(ver < 3){
         ZONE_KEYS.forEach(function(z){
           (d[z] || []).forEach(function(it){
             if(!it.added) it.added = ymd(new Date(it.addedAt || Date.now()));
@@ -1604,11 +1634,34 @@
             }
           });
         });
+        ver = 3;
       }
+
       // v3 -> v4：给老数据补上「第几层」，位置从此固定，不再自动漂移
-      if(d.v !== 4) d.v = 4;
+      if(ver < 4) ver = 4;
+
+      // v4 -> v5：把之前被那条 bug 反复搬走的牛奶搬回冷藏室（只做一次）
+      if(ver < 5){
+        var hasMilk = d.fridge.some(function(x){ return x.name === "牛奶"; });
+        if(!hasMilk){
+          for(var qi = d.door.length - 1; qi >= 0; qi--){
+            if(d.door[qi].name === "牛奶"){
+              var mk = d.door.splice(qi, 1)[0];
+              var mr = parseInt(mk.row, 10);
+              mk.row = (isFinite(mr) && mr >= 1 && mr <= ZONES.fridge.rows) ? mr : 2;
+              d.fridge.push(mk);
+              break;
+            }
+          }
+        }
+        ver = 5;
+      }
+
+      d.v = ver;
       fixEmoji(d);
       fillRows(d);
+      // 迁移结果立刻落盘：修好的位置不会在下次打开时又被还原
+      if(ver !== orig) { try{ localStorage.setItem(KEY, JSON.stringify(d)); }catch(e){} }
       return d;
     }catch(e){ return seed(); }
   }
@@ -1927,7 +1980,64 @@
 
     paintUseBar(it);
     buildQuick(it);
+    buildMove(f);
     $("#maskUse").classList.add("show");
+  }
+
+  /* ---------- 换位置（取用弹窗里） ---------- */
+  var moveState = { zone: "", row: 0, open: false };
+
+  function buildMove(f){
+    var it = f.item;
+    moveState.zone = f.zone;
+    moveState.row = parseInt(it.row, 10) || 1;
+    moveState.open = false;
+    $("#movePanel").classList.remove("open");
+    $("#moveToggle").classList.remove("on");
+    $("#moveHint").textContent = "换位置";
+    $("#moveNow").textContent = locLabel(f.zone, it.id);
+    paintMoveChips(f);
+  }
+
+  function paintMoveChips(f){
+    var html = "";
+    ZONE_KEYS.forEach(function(k){
+      html += '<button type="button" data-mzone="' + k + '"' +
+        (k === moveState.zone ? ' class="on"' : "") + '>' + ZONES[k].name + '</button>';
+    });
+    $("#moveZoneChips").innerHTML = html;
+
+    var rows = rowsOfZone(moveState.zone), r, rh = "";
+    if(rows <= 1){
+      $("#moveRowChips").innerHTML = '<span class="move-tip">变温室是一整个大抽屉，不分层</span>';
+      return;
+    }
+    for(r = 1; r <= rows; r++){
+      rh += '<button type="button" data-mrow="' + r + '"' +
+        (r === moveState.row ? ' class="on"' : "") + '>第' + r + '层</button>';
+    }
+    $("#moveRowChips").innerHTML = rh;
+  }
+
+  function doMove(zone, row){
+    var f = findItem(useState.id);
+    if(!f) return;
+    var it = f.item;
+    if(zone === f.zone && row === (parseInt(it.row, 10) || 0)) return;
+    var wasOpen = moveState.open;
+    var snap = JSON.stringify(data);
+    data[f.zone].splice(f.index, 1);
+    it.row = row;
+    data[zone].push(it);
+    save();
+    render();
+    openUse(it.id);
+    // 换完继续显示芯片，方便再调
+    moveState.open = wasOpen;
+    $("#movePanel").classList.toggle("open", wasOpen);
+    $("#moveToggle").classList.toggle("on", wasOpen);
+    $("#moveHint").textContent = wasOpen ? "收起" : "换位置";
+    toast("已挪到 " + locLabel(zone, it.id), true, snap);
   }
 
   function buildQuick(it){
@@ -2720,6 +2830,34 @@
       openUse(item.dataset.item);
       return;
     }
+  });
+
+  // 换位置
+  $("#moveToggle").addEventListener("click", function(){
+    var f = findItem(useState.id);
+    if(!f) return;
+    moveState.open = !moveState.open;
+    $("#movePanel").classList.toggle("open", moveState.open);
+    this.classList.toggle("on", moveState.open);
+    $("#moveHint").textContent = moveState.open ? "收起" : "换位置";
+    if(moveState.open) paintMoveChips(f);
+  });
+
+  $("#moveZoneChips").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-mzone]");
+    if(!b) return;
+    var zone = b.getAttribute("data-mzone");
+    if(zone === moveState.zone) return;
+    moveState.zone = zone;
+    moveState.row = rowsOfZone(zone) > 1 ? autoRowOf(zone, useState.id) : 1;
+    doMove(moveState.zone, moveState.row);
+  });
+
+  $("#moveRowChips").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-mrow]");
+    if(!b) return;
+    moveState.row = parseInt(b.getAttribute("data-mrow"), 10) || 1;
+    doMove(moveState.zone, moveState.row);
   });
 
   // 取用数值控制
