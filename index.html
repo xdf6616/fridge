@@ -53,6 +53,8 @@
   }
   .brand h1{margin:0;font-size:19px;letter-spacing:.5px}
   .brand p{margin:2px 0 0;font-size:11.5px;color:var(--muted);letter-spacing:.3px}
+  .brand p .ver{margin-left:6px;padding:0 5px;border-radius:6px;border:1px solid var(--muted);
+    font-size:9.5px;letter-spacing:.5px;opacity:.85;vertical-align:1px}
   .stats{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .actions{display:flex;gap:10px;margin-left:auto}
   .stat{
@@ -691,6 +693,28 @@
   .parsed .p-meta{font-size:11px;color:#6a7f95;margin-top:4px;line-height:1.5}
   .parsed.bad{border-color:#f1c9c2;background:#fff7f5}
   .parsed.bad .p-name{color:#a33a2a}
+
+  /* 可编辑的解析结果 */
+  .parsed.edit{align-items:flex-start;gap:9px}
+  .parsed.edit .p-emoji{font-size:26px;margin-top:18px}
+  .ped-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 8px}
+  .ped-f{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .ped-f.wide{grid-column:span 2}
+  .ped-hint{grid-column:span 2;font-size:10.5px;color:#94a6b8}
+  .ped-f > span{font-size:10px;color:#7b8ea3;letter-spacing:.3px}
+  .ped-in,.ped-sel{
+    font:inherit;font-size:12.5px;line-height:1.2;color:#1f3550;background:#fff;
+    border:1px solid #cfdfef;border-radius:9px;padding:7px 8px;width:100%;box-sizing:border-box;
+    -webkit-appearance:none;appearance:none;
+  }
+  .ped-sel{background-image:linear-gradient(45deg,transparent 50%,#8aa0b6 50%),linear-gradient(135deg,#8aa0b6 50%,transparent 50%);
+    background-position:calc(100% - 13px) 50%,calc(100% - 8px) 50%;
+    background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:22px}
+  .ped-in:focus,.ped-sel:focus{outline:2px solid rgba(42,99,216,.3);outline-offset:1px;border-color:#8db4ee}
+  .ped-in[type=date]{font-size:11.5px;padding-right:2px;min-width:0}
+  .ped-in::-webkit-calendar-picker-indicator{opacity:.5;margin-left:0;padding:0;transform:scale(.9)}
+  .ped-sum{grid-column:span 2;display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11px;color:#6a7f95;line-height:1.55}
+  .ped-sum span:last-child{color:#8a6a22}
   .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   .emoji-grid{
     display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;
@@ -750,7 +774,7 @@
     <div class="logo">❄</div>
     <div>
       <h1>我的冰箱</h1>
-      <p>Midea 美的 · BCD-247WTPZM · 247L · 泰坦银</p>
+      <p>Midea 美的 · BCD-247WTPZM · 247L · 泰坦银<span class="ver" id="appVer" title="页面版本，用来确认有没有加载到最新版">v6</span></p>
     </div>
   </div>
   <div class="stats">
@@ -1056,6 +1080,8 @@
 
   /* ===== 语音解析（纯函数，可独立测试） ===== */
   var CN_DIGIT = { "零":0,"〇":0,"一":1,"二":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9 };
+  // 名称绝不该以这些词开头（否则会把「保质期」记成食材名）
+  var LABEL_RE = /^(保质|保鲜|保存期|有效期|到期|过期|天数|日期|时间|数量|生产日期|净含量|重量)/;
   var QTY_UNITS = ["公斤","kg","毫升","ml","颗","个","根","枚","盒","袋","瓶","把","条","块","串",
                    "支","头","只","片","罐","包","节","斤","两","克","g","升","L"];
   var UNIT_ALIAS = { "公斤":"kg", "千克":"kg", "克":"g", "升":"L", "毫升":"ml", "斤":"斤", "两":"两" };
@@ -1226,7 +1252,9 @@
     var name = hit ? hit[1] : cleaned;
     // 原话说得更具体时以原话为准：说「黄心菜」就别只记成「白菜」
     if(hit && cleaned && cleaned.length > hitLen && text.indexOf(cleaned) >= 0) name = cleaned;
-    if(!name) return { ok: false, reason: "没认出是什么东西，换个说法试试（例：两斤猪肉放冷冻）" };
+    // 硬保护：名称绝不允许是「保质期 / 有效期 / 天数」这类标签词
+    if(hit && LABEL_RE.test(name)) name = hit[1];
+    if(!name || LABEL_RE.test(name)) return { ok: false, reason: "没认出是什么东西，换个说法试试（例：两斤猪肉放冷冻）" };
 
     var emoji = hit ? hit[0] : guessEmoji(name);
     var unit = hit ? hit[2] : "个";
@@ -1432,22 +1460,34 @@
     ["🐟", /海鲜|水产/]
   ];
 
-  // 名称 → 图标：先查词条（最长命中），再按品类规则，都没有才用🥡
-  function guessEmoji(name){
+  // 名称 → 词条：先按「名称里含词条」取最长（牛肉 → 牛肉，不会跳到牛肉丸）；
+  // 没命中再按「名称是词条的一部分」补（黄心 → 黄心菜）
+  function foodOf(name){
     name = String(name || "").trim();
-    if(!name) return "🥡";
-    var best = "", bestLen = 0;
+    if(!name) return null;
+    var best = null, bestLen = 0;
     FOOD_DB.forEach(function(f){
       var keys = [f[1]].concat(f[4] || []);
       keys.forEach(function(k){
-        if(!k) return;
-        // 双向包含：名称里有词条，或名称本身就是词条的一部分（说「黄心」也能对上）
-        if(name.indexOf(k) >= 0 || (k.length >= 2 && k.indexOf(name) >= 0)){
-          if(k.length > bestLen){ best = f[0]; bestLen = k.length; }
-        }
+        if(k && name.indexOf(k) >= 0 && k.length > bestLen){ best = f; bestLen = k.length; }
       });
     });
     if(best) return best;
+    FOOD_DB.forEach(function(f){
+      var keys = [f[1]].concat(f[4] || []);
+      keys.forEach(function(k){
+        if(k && k.length >= 2 && k.indexOf(name) >= 0 && k.length > bestLen){ best = f; bestLen = k.length; }
+      });
+    });
+    return best;
+  }
+
+  // 名称 → 图标：先查词条，再按品类规则，都没有才用🥡
+  function guessEmoji(name){
+    var f = foodOf(name);
+    if(f) return f[0];
+    name = String(name || "").trim();
+    if(!name) return "🥡";
     for(var i = 0; i < EMOJI_RULES.length; i++){
       if(EMOJI_RULES[i][1].test(name)) return EMOJI_RULES[i][0];
     }
@@ -2103,7 +2143,7 @@
 
   /* ---------- 语音添加 ---------- */
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-  var voice = { text: "", parsed: null, listening: false, rec: null, errMsg: "", copyMode: false };
+  var voice = { text: "", parsed: null, edit: null, listening: false, rec: null, errMsg: "", copyMode: false };
 
   /* ---------- 麦克风权限引导 ---------- */
   var UA = navigator.userAgent || "";
@@ -2351,6 +2391,7 @@
   function openVoice(){
     voice.text = "";
     voice.parsed = null;
+    voice.edit = null;
     voice.listening = false;
     voice.errMsg = "";
     $("#voiceText").value = "";
@@ -2498,6 +2539,7 @@
     var box = $("#parseBox"), p = voice.parsed;
     if(!p){
       box.innerHTML = "";
+      voice.edit = null;
       $("#voiceConfirm").disabled = true;
       return;
     }
@@ -2505,30 +2547,138 @@
       box.innerHTML = '<div class="parsed bad"><span class="p-emoji">🤔</span>' +
         '<div class="p-main"><div class="p-name">没听明白</div>' +
         '<div class="p-meta">' + esc(p.reason) + '</div></div></div>';
+      voice.edit = null;
       $("#voiceConfirm").disabled = true;
       return;
     }
-    var shelfTxt = p.shelf > 0 ? ("保质 " + p.shelf + " 天" + (p.exp ? " · " + p.exp.slice(5) + " 到期" : "")) : "长期保存";
-    var rowsN = rowsOfZone(p.zone);
-    var rowTxt = p.row ? (' · 第' + p.row + '层')
-      : (rowsN > 1 ? (' · 自动第' + autoRowOf(p.zone) + '层') : '');
-    box.innerHTML = '<div class="parsed">' +
-      '<span class="p-emoji">' + p.emoji + '</span>' +
-      '<div class="p-main">' +
-        '<div class="p-name">' + esc(p.name) + '<b>' + esc(fmt(p.qty) + p.unit) + '</b></div>' +
-        '<div class="p-meta">' + esc(ZONES[p.zone].name) + rowTxt + ' · ' + esc(shelfTxt) +
-          ' · 存入 ' + esc(p.added.slice(5)) +
-          (p.matched ? "" : " · 词库里没有，图标按品类猜的") + '</div>' +
-      '</div></div>';
+
+    // 解析结果落到可编辑状态，用户改哪项就改哪项
+    var e = voice.edit = {
+      name: p.name, emoji: p.emoji, qty: p.qty, unit: p.unit,
+      zone: p.zone, row: p.row || 0, shelf: p.shelf, added: p.added,
+      matched: p.matched, shelfTouched: false, unitTouched: false
+    };
+
+    box.innerHTML = '<div class="parsed edit">' +
+      '<span class="p-emoji" id="pedEmoji" title="按名称自动配的图标">' + e.emoji + '</span>' +
+      '<div class="p-main"><div class="ped-grid">' +
+        '<div class="ped-hint wide">识别不对？下面每一项都能直接改</div>' +
+        pedField("名称", '<input class="ped-in" id="pedName" maxlength="12" value="' + esc(e.name) + '">', "wide") +
+        pedField("数量", '<input class="ped-in" id="pedQty" inputmode="decimal" value="' + esc(fmt(e.qty)) + '">') +
+        pedField("单位", '<select class="ped-sel" id="pedUnit">' + unitOpts(e.unit) + '</select>') +
+        pedField("放哪", '<select class="ped-sel" id="pedZone">' + zoneOpts(e.zone) + '</select>') +
+        pedField("第几层", '<select class="ped-sel" id="pedRow">' + rowOpts(e.zone, e.row) + '</select>') +
+        pedField("保质期（天）", '<input class="ped-in" id="pedShelf" inputmode="numeric" value="' + e.shelf + '">') +
+        pedField("存入日期", '<input class="ped-in" id="pedDate" type="date" max="' + ymd() + '" value="' + esc(e.added) + '">') +
+        '<div class="ped-sum" id="pedSum"></div>' +
+      '</div></div></div>';
+
+    var $n = $("#pedName"), $q = $("#pedQty"), $u = $("#pedUnit"),
+        $z = $("#pedZone"), $r = $("#pedRow"), $s = $("#pedShelf"), $d = $("#pedDate");
+
+    $n.addEventListener("input", function(){
+      e.name = this.value.trim();
+      var f = foodOf(e.name);
+      e.emoji = f ? f[0] : guessEmoji(e.name);
+      $("#pedEmoji").textContent = e.emoji;
+      // 改名字等于换了个东西：图标、单位、默认保质期跟着对齐（用户手动改过的不动）
+      if(f){
+        if(!e.shelfTouched){ e.shelf = f[3]; $s.value = f[3]; }
+        if(!e.unitTouched && f[2]){
+          e.unit = f[2];
+          if(UNITS.indexOf(f[2]) < 0) $u.innerHTML = unitOpts(f[2]);
+          $u.value = f[2];
+        }
+      }
+      pedSum();
+      $("#voiceConfirm").disabled = !e.name || !(e.qty > 0);
+    });
+    $q.addEventListener("input", function(){
+      var v = parseFloat(this.value);
+      e.qty = (isFinite(v) && v > 0) ? v : 0;
+      pedSum();
+      $("#voiceConfirm").disabled = !e.name || e.qty <= 0;
+    });
+    $u.addEventListener("change", function(){ e.unit = this.value; e.unitTouched = true; pedSum(); });
+    $z.addEventListener("change", function(){
+      e.zone = this.value;
+      e.row = 0;
+      $r.innerHTML = rowOpts(e.zone, 0);
+      pedSum();
+    });
+    $r.addEventListener("change", function(){ e.row = parseInt(this.value, 10) || 0; pedSum(); });
+    $s.addEventListener("input", function(){
+      var v = parseInt(this.value, 10);
+      e.shelf = (isFinite(v) && v > 0) ? Math.min(3650, v) : 0;
+      e.shelfTouched = true;
+      pedSum();
+    });
+    $d.addEventListener("change", function(){ e.added = this.value || ymd(); pedSum(); });
+
+    pedSum();
     $("#voiceConfirm").disabled = false;
   }
 
+  function pedField(label, ctrl, cls){
+    return '<label class="ped-f' + (cls ? " " + cls : "") + '"><span>' + label + '</span>' + ctrl + '</label>';
+  }
+
+  function unitOpts(cur){
+    var list = UNITS.slice();
+    if(cur && list.indexOf(cur) < 0) list.unshift(cur);
+    return list.map(function(u){
+      return '<option value="' + esc(u) + '"' + (u === cur ? " selected" : "") + '>' + esc(u) + '</option>';
+    }).join("");
+  }
+
+  function zoneOpts(cur){
+    return ZONE_KEYS.map(function(k){
+      return '<option value="' + k + '"' + (k === cur ? " selected" : "") + '>' + ZONES[k].name + '</option>';
+    }).join("");
+  }
+
+  function rowOpts(zone, cur){
+    var rows = rowsOfZone(zone), h = "";
+    if(rows > 1) h += '<option value="0"' + (!cur ? " selected" : "") + '>自动（第' + autoRowOf(zone) + '层）</option>';
+    for(var r = 1; r <= rows; r++){
+      h += '<option value="' + r + '"' + (cur === r || (rows === 1 && !cur) ? " selected" : "") + '>第' + r + '层</option>';
+    }
+    return h;
+  }
+
+  // 底部汇总：放哪、多少、什么时候到期
+  function pedSum(){
+    var e = voice.edit, sum = $("#pedSum");
+    if(!e || !sum) return;
+    var exp = e.shelf > 0 ? addDays(e.added, e.shelf) : null, txt;
+    if(!exp){
+      txt = "长期保存，不设到期日";
+    }else{
+      var left = Math.round((dateOf(exp) - dateOf(ymd())) / 864e5);
+      txt = "到期 " + exp + " · " + (left < 0 ? "已过期 " + (-left) + " 天"
+        : (left === 0 ? "今天到期" : "还有 " + left + " 天"));
+    }
+    var rowTxt = e.row ? ("第" + e.row + "层")
+      : (rowsOfZone(e.zone) > 1 ? "自动第" + autoRowOf(e.zone) + "层" : "");
+    sum.innerHTML =
+      '<span>' + ZONES[e.zone].name + (rowTxt ? " · " + rowTxt : "") +
+        ' · ' + fmt(e.qty || 0) + esc(e.unit) + '</span>' +
+      '<span>' + esc(txt) + (e.matched === false ? " · 词库里没有，图标按品类猜的" : "") + '</span>';
+  }
+
   function doVoiceAdd(){
-    var p = voice.parsed;
-    if(!p || !p.ok) return;
-    try{ if(voice.listening && voice.rec) voice.rec.stop(); }catch(e){}
+    var p = voice.parsed, e = voice.edit;
+    if(!p || !p.ok || !e) return;
+    if(!e.name){ toast("先写个名字吧", false); return; }
+    if(!isFinite(e.qty) || e.qty <= 0){ toast("数量要大于 0", false); return; }
+    try{ if(voice.listening && voice.rec) voice.rec.stop(); }catch(ex){}
     closeMask("voice");
-    addItem(p);
+    addItem({
+      emoji: e.emoji || guessEmoji(e.name), name: e.name, unit: e.unit, qty: e.qty,
+      zone: e.zone, added: e.added, shelf: e.shelf,
+      exp: e.shelf > 0 ? addDays(e.added, e.shelf) : null,
+      row: e.row || 0
+    });
   }
 
   /* ---------- Toast ---------- */
@@ -2656,6 +2806,7 @@
   $("#voiceReset").addEventListener("click", function(){
     voice.text = "";
     voice.parsed = null;
+    voice.edit = null;
     voice.errMsg = "";
     $("#voiceText").value = "";
     $("#parseBox").innerHTML = "";
